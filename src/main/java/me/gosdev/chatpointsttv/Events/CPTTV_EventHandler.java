@@ -62,9 +62,9 @@ public class CPTTV_EventHandler {
             }
 
             // Every event only affects the streamer whose channel triggered it
-            Player streamer = StreamerUtils.getPlayer(channel);
+            Player streamer = StreamerUtils.getPlayer(platform, channel);
             if (streamer == null) {
-                ChatPointsTTV.log.warning("ChatPointsTTV: Ignoring " + type + " event from \"" + channel + "\" because there is no online player linked to that streamer. Check the STREAMERS section in config.yml.");
+                ChatPointsTTV.log.warning("ChatPointsTTV: Ignoring " + type + " event from \"" + channel + "\" because there is no online player linked to that streamer. Link the account in-game with /twitch link or /tiktok link so the plugin knows which player is the streamer.");
                 return;
             }
 

@@ -27,7 +27,7 @@ public class TikTokCommandController implements TabExecutor {
     private final BaseComponent helpMsg = new ComponentBuilder("  ---------- " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "ChatPointsTTV TikTok Help" + ChatColor.RESET + " ----------\n" + 
     ChatColor.GRAY + "Usage: " + Bukkit.getPluginCommand("tiktok").getUsage() + ChatColor.RESET + "\n" +
     ChatColor.LIGHT_PURPLE + "/tiktok accounts: " + ChatColor.RESET + "Manage linked accounts.\n" +
-    ChatColor.LIGHT_PURPLE + "/tiktok link <username>: " + ChatColor.RESET + "Use this command to connect to a TikTok LIVE.\n" +
+    ChatColor.LIGHT_PURPLE + "/tiktok link <username> [player]: " + ChatColor.RESET + "Use this command to connect to a TikTok LIVE. The streamer is you, or the Minecraft player you specify.\n" +
     ChatColor.LIGHT_PURPLE + "/tiktok unlink [username]: " + ChatColor.RESET + "Disconnects from a user's LIVE. If a username is not provided all accounts will be disconencted.\n" +
     ChatColor.LIGHT_PURPLE + "/tiktok status: " + ChatColor.RESET + "Displays information about the plugin and the TikTok Module.\n" +
     ChatColor.LIGHT_PURPLE + "/tiktok start: " + ChatColor.RESET + "Starts the TikTok Module and logs in to any saved accounts.\n" +
@@ -61,11 +61,11 @@ public class TikTokCommandController implements TabExecutor {
                 return true;
 
             case "link":
-                if (args.length != 2) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /tiktok link <username>");
+                if (args.length < 2 || args.length > 3) {
+                    sender.sendMessage(ChatColor.RED + "Usage: /tiktok link <username> [player]");
                     return true;
                 }
-                link(sender, args[1]);
+                link(sender, args[1], args.length == 3 ? args[2] : null);
                 return true;
 
             case "unlink":
@@ -207,7 +207,7 @@ public class TikTokCommandController implements TabExecutor {
         });
     }
 
-    private void link(CommandSender sender, String username) {
+    private void link(CommandSender sender, String username, String playerName) {
         if (ChatPointsTTV.getTikTok().reloading.get()) {
             sender.sendMessage(ChatColor.RED + "TikTok Module is still starting. Please wait.");
             return;
@@ -218,7 +218,7 @@ public class TikTokCommandController implements TabExecutor {
         }
 
         Bukkit.getScheduler().runTaskAsynchronously(ChatPointsTTV.getPlugin(), () -> {
-            ChatPointsTTV.getTikTok().link(sender, username, true);
+            ChatPointsTTV.getTikTok().link(sender, username, true, playerName);
         });
     }
 

@@ -52,6 +52,20 @@ public class AccountsManager {
         save();
     }
 
+    private String streamerPath(Platforms plat, String channel) {
+        return "streamers." + plat.getName().toLowerCase() + "." + channel.toLowerCase().replace('.', '_');
+    }
+
+    /** Minecraft username linked to a channel, or null if none was saved. */
+    public String getStreamer(Platforms plat, String channel) {
+        return accounts.getString(streamerPath(plat, channel));
+    }
+
+    public void setStreamer(Platforms plat, String channel, String minecraftName) {
+        accounts.set(streamerPath(plat, channel), minecraftName);
+        save();
+    }
+
     public void removeAccount(Platforms plat, String user) {
         accounts.getConfigurationSection(plat.getName().toLowerCase()).set(user, null);
         save();

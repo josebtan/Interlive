@@ -188,6 +188,7 @@ public class TwitchClient {
         try {
             saveCredential(credential.getUserId(), credential);
             credentialManager.put(credential.getUserId(), credential);
+            StreamerUtils.registerStreamer(p, Platforms.TWITCH, credential.getUserName(), null); // The player linking the account is the streamer
 
             for (Channel channel : channels.values()) {
                 if (credential.getUserId().equals(channel.getChannelId())) {
@@ -305,7 +306,7 @@ public class TwitchClient {
                     String channelName = event.getChannel().getName();
                     Bukkit.getScheduler().runTask(ChatPointsTTV.getPlugin(), () -> {
                         // Stream chat is only shown to the streamer it belongs to
-                        Player streamer = StreamerUtils.getPlayer(channelName);
+                        Player streamer = StreamerUtils.getPlayer(Platforms.TWITCH, channelName);
                         if (streamer != null) streamer.spigot().sendMessage(components);
                     });
                 }

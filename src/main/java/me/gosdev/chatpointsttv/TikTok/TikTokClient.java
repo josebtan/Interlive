@@ -117,6 +117,10 @@ public class TikTokClient {
 
 
     public void link(CommandSender p, String handle, Boolean save) {
+        link(p, handle, save, null);
+    }
+
+    public void link(CommandSender p, String handle, Boolean save, String playerName) {
         if (!started) return;
         if (reloading.get()) {
             p.sendMessage(ChatColor.RED + "Please wait until the TikTok Module has finished starting.");
@@ -127,6 +131,7 @@ public class TikTokClient {
             String username = (handle.startsWith("@") ? handle.substring(1) : handle).toLowerCase();
 
             if (clients.containsKey(username)) {
+                if (save) StreamerUtils.registerStreamer(p, Platforms.TIKTOK, username, playerName); // Lets you change the streamer's player
                 p.sendMessage(ChatPointsTTV.msgPrefix + "You cannot link the same LIVE twice!");
                 return;
             }
@@ -163,7 +168,7 @@ public class TikTokClient {
                         };
                         Bukkit.getScheduler().runTask(plugin, () -> {
                             // Stream chat is only shown to the streamer it belongs to
-                            Player streamer = StreamerUtils.getPlayer(username);
+                            Player streamer = StreamerUtils.getPlayer(Platforms.TIKTOK, username);
                             if (streamer != null) streamer.spigot().sendMessage(components);
                         });
                     }
@@ -194,6 +199,7 @@ public class TikTokClient {
 
                     if (save) {
                         ChatPointsTTV.getAccountsManager().saveAccount(Platforms.TIKTOK, username, Optional.empty());
+                        StreamerUtils.registerStreamer(p, Platforms.TIKTOK, username, playerName); // The player linking the account is the streamer
                     }
 
                     p.sendMessage(ChatPointsTTV.msgPrefix + "Linked succesfully to @" + c.getRoomInfo().getHostName() + "'s LIVE!");
