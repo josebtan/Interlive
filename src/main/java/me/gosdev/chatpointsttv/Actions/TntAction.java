@@ -12,7 +12,7 @@ import me.gosdev.chatpointsttv.ChatPointsTTV.permissions;
 
 public class TntAction extends BaseAction {
     private int amount;
-    private Optional<Integer> explosionTime;
+    private Optional<Integer> explosionTime = Optional.empty();
     private Player target;
     private int taskId;
 

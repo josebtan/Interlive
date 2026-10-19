@@ -61,6 +61,13 @@ public class CPTTV_EventHandler {
                 }
             }
 
+            // Every event only affects the streamer whose channel triggered it
+            Player streamer = StreamerUtils.getPlayer(channel);
+            if (streamer == null) {
+                ChatPointsTTV.log.warning("ChatPointsTTV: Ignoring " + type + " event from \"" + channel + "\" because there is no online player linked to that streamer. Check the STREAMERS section in config.yml.");
+                return;
+            }
+
             Boolean shouldGlow;
             Boolean nameSpawnedMobs;
             AlertMode alertMode;
@@ -101,16 +108,16 @@ public class CPTTV_EventHandler {
         
                 switch (alertMode) {
                     case CHAT:
-                        broadcastMessage(title + " " + subtitle);
+                        broadcastMessage(streamer, title + " " + subtitle);
                         break;
         
                     case TITLE:
-                        showTitle(title, subtitle);
+                        showTitle(streamer, title, subtitle);
                         break;
         
                     case ALL:
-                        broadcastMessage(title + " " + subtitle);
-                        showTitle(title, subtitle);
+                        broadcastMessage(streamer, title + " " + subtitle);
+                        showTitle(streamer, title, subtitle);
                         break;
         
                     default:
@@ -122,11 +129,6 @@ public class CPTTV_EventHandler {
             for (String cmd : reward.getCommands()) { // Event actions
                 cmd = cmd.replace("{USER}", chatter);
                 if (StreamerUtils.hasTag(cmd)) { // {streamer} -> Minecraft player of the channel that triggered the event
-                    Player streamer = StreamerUtils.getPlayer(channel);
-                    if (streamer == null) {
-                        notifyFailure(cmd.split(" ")[0], errorStr + "Couldn't find an online player for streamer \"" + channel + "\" ({streamer}). Check the STREAMERS section in config.yml.");
-                        continue;
-                    }
                     cmd = StreamerUtils.replaceTag(cmd, streamer.getName());
                 }
                 if (type.equals(TwitchEventType.CHEER) || type.equals(TwitchEventType.GIFT) || type.equals(TwitchEventType.RAID) ||
@@ -143,7 +145,7 @@ public class CPTTV_EventHandler {
                 try {
                     BaseAction action;
                     Integer act_amount = null;
-                    Player target = null;
+                    Player target = streamer; // Unless another player is specified, actions only affect the streamer
 
                     switch (parts[0].toUpperCase()) {
                         case "SPAWN":
@@ -156,6 +158,10 @@ public class CPTTV_EventHandler {
                             }
                             if (parts.length > 3) {
                                 target = Bukkit.getPlayer(parts[3]);
+                                if (target == null || !target.isOnline()) {
+                                    notifyFailure(parts[0], errorStr + "Couldn't find player " + parts[3] + ".");
+                                    continue;
+                                }
                             }
                             action = new SpawnAction(EntityType.valueOf(parts[1]), nameSpawnedMobs ? chatter : null, Optional.ofNullable(act_amount), target, shouldGlow);
                             break;
@@ -171,7 +177,7 @@ public class CPTTV_EventHandler {
                                 continue;
                             }
 
-                            action = new RunCmdAction(parts[1], text);
+                            action = new RunCmdAction(parts[1].equalsIgnoreCase("TARGET") ? streamer.getName() : parts[1], text);
                             break;
                         case "GIVE":
                             if (!EnumUtils.isValidEnum(Material.class, parts[1].toUpperCase())) {
@@ -281,7 +287,6 @@ public class CPTTV_EventHandler {
 
                         case "TNT":
                             Integer fuseTime = null;
-                            target = null;
                             if (parts.length > 2) {
                                 fuseTime = Integer.valueOf(parts[2]);
                             }
@@ -312,18 +317,12 @@ public class CPTTV_EventHandler {
     }
 
 
-    public static void showTitle(String title, String subtitle) {
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (!p.hasPermission(ChatPointsTTV.permissions.BROADCAST.permission_id)) continue;
-            p.sendTitle(title, subtitle, 10, 70, 20);
-        }
+    public static void showTitle(Player streamer, String title, String subtitle) {
+        streamer.sendTitle(title, subtitle, 10, 70, 20);
     }
 
-    public static void broadcastMessage(String msg) {
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (!p.hasPermission(ChatPointsTTV.permissions.BROADCAST.permission_id)) continue;
-            p.sendMessage(msg);
-        }
+    public static void broadcastMessage(Player streamer, String msg) {
+        streamer.sendMessage(msg);
     }
 
     public static ArrayList<Event> getActions(FileConfiguration config, EventType type) {

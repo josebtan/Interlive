@@ -34,6 +34,7 @@ public class SpawnAction extends BaseAction {
                         ChatPointsTTV.log.warning("Couldn't find player " + player.getDisplayName() + ".");
                         return;
                     }
+                    if (!p.equals(player)) continue;
                 } else if (!p.hasPermission(permissions.TARGET.permission_id)) continue;
         
                 Bukkit.getScheduler().scheduleSyncDelayedTask(ChatPointsTTV.getPlugin(), () -> { // Entities should only be spawned synchronously

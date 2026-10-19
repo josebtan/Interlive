@@ -18,6 +18,8 @@ SHOW_CHAT: true
 # Links each streamer's channel (Twitch/TikTok name) with their Minecraft username.
 # It is used by the {streamer} tag in actions and to decide who sees each stream chat, so several streamers can share this same configuration.
 # If a channel is not listed here, the plugin assumes the Minecraft username is the same as the channel name.
+# Each streamer is independent: their chat, in-game alerts and event actions only affect their own Minecraft player.
+# If a streamer has no online player, their events are ignored. Actions without an explicit target player (and RUN TARGET / SHUFFLE ALL) also apply to the streamer only.
 # Format:
 #     channel_name: MinecraftUsername
 STREAMERS: {}
