@@ -11,8 +11,17 @@ HIDE_LOGIN_CODES: false
 # Whether events should be ignored if the streamer is offline.
 IGNORE_OFFLINE_STREAMERS: false
 
-# Whether stream chat messages should show up on the in-game chat
+# Whether stream chat messages should show up on the in-game chat.
+# The chat of each channel is only shown to the streamer it belongs to (see STREAMERS below), not to the rest of the players.
 SHOW_CHAT: true
+
+# Links each streamer's channel (Twitch/TikTok name) with their Minecraft username.
+# It is used by the {streamer} tag in actions and to decide who sees each stream chat, so several streamers can share this same configuration.
+# If a channel is not listed here, the plugin assumes the Minecraft username is the same as the channel name.
+# Format:
+#     channel_name: MinecraftUsername
+STREAMERS: {}
+#  examplechannel: ExamplePlayer
 
 # Whether events should be printed to the server console. (exampleViewer cheered 300 bits; exampleViewer has subscribed with a Tier 1 sub; ...)
 LOG_EVENTS: true

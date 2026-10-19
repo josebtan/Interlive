@@ -32,9 +32,9 @@ import io.github.jwdeveloper.tiktok.live.LiveClient;
 import io.github.jwdeveloper.tiktok.live.builder.LiveClientBuilder;
 import me.gosdev.chatpointsttv.AlertMode;
 import me.gosdev.chatpointsttv.ChatPointsTTV;
-import me.gosdev.chatpointsttv.ChatPointsTTV.permissions;
 import me.gosdev.chatpointsttv.Events.CPTTV_EventHandler;
 import me.gosdev.chatpointsttv.Platforms;
+import me.gosdev.chatpointsttv.Utils.StreamerUtils;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.ComponentBuilder;
@@ -161,11 +161,11 @@ public class TikTokClient {
                             new ComponentBuilder(ChatColor.DARK_PURPLE + event.getUser().getProfileName() + ": ").create()[0],
                             new ComponentBuilder(event.getText()).create()[0]
                         };
-                        for (Player player : Bukkit.getOnlinePlayers()) {
-                            if (player.hasPermission(permissions.BROADCAST.permission_id)) {
-                                player.spigot().sendMessage(components);
-                            }
-                        }
+                        Bukkit.getScheduler().runTask(plugin, () -> {
+                            // Stream chat is only shown to the streamer it belongs to
+                            Player streamer = StreamerUtils.getPlayer(username);
+                            if (streamer != null) streamer.spigot().sendMessage(components);
+                        });
                     }
                 });
             }

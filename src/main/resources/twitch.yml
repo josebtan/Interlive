@@ -32,6 +32,8 @@ MANAGE_CHANNEL_POINT_REWARDS: true
 #     {USER} Viewer's username
 #     {AMOUNT} Bits/Gifted Subs/Viewers amount.
 #     {EVENT} Extra event info (e.g., Reward Name).
+#     {streamer} Minecraft player of the streamer whose channel triggered the event (see STREAMERS in config.yml).
+#                Use it where a target player is expected, e.g.: SPAWN ZOMBIE 1 {streamer} / RUN CONSOLE give {streamer} diamond
 #
 #  They will be replaced by the plugin automatically.
 

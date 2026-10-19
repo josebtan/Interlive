@@ -34,6 +34,7 @@ import me.gosdev.chatpointsttv.TikTok.TikTokEventType;
 import me.gosdev.chatpointsttv.Twitch.Channel;
 import me.gosdev.chatpointsttv.Twitch.TwitchEventType;
 import me.gosdev.chatpointsttv.Utils.LocalizationUtils;
+import me.gosdev.chatpointsttv.Utils.StreamerUtils;
 
 public class CPTTV_EventHandler {
     public static final String EVERYONE = "*";
@@ -120,6 +121,14 @@ public class CPTTV_EventHandler {
         
             for (String cmd : reward.getCommands()) { // Event actions
                 cmd = cmd.replace("{USER}", chatter);
+                if (StreamerUtils.hasTag(cmd)) { // {streamer} -> Minecraft player of the channel that triggered the event
+                    Player streamer = StreamerUtils.getPlayer(channel);
+                    if (streamer == null) {
+                        notifyFailure(cmd.split(" ")[0], errorStr + "Couldn't find an online player for streamer \"" + channel + "\" ({streamer}). Check the STREAMERS section in config.yml.");
+                        continue;
+                    }
+                    cmd = StreamerUtils.replaceTag(cmd, streamer.getName());
+                }
                 if (type.equals(TwitchEventType.CHEER) || type.equals(TwitchEventType.GIFT) || type.equals(TwitchEventType.RAID) ||
                     type.equals(TikTokEventType.GIFT) || type.equals(TikTokEventType.LIKE)) {
                     cmd = cmd.replace("{AMOUNT}", amount.get().toString());
@@ -252,6 +261,14 @@ public class CPTTV_EventHandler {
 
                         case "SOUND":
                             String sound = parts[1];
+
+                            if (parts.length > 2) {
+                                target = Bukkit.getPlayer(parts[2]);
+                                if (target == null || !target.isOnline()) {
+                                    notifyFailure(parts[0], errorStr + "Couldn't find player " + parts[2] + ".");
+                                    continue;
+                                }
+                            }
 
                             try {
                                 action = new SoundAction(target, Sound.valueOf(sound.toUpperCase()));
