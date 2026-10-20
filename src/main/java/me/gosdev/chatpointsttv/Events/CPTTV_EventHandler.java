@@ -34,6 +34,7 @@ import me.gosdev.chatpointsttv.TikTok.TikTokEventType;
 import me.gosdev.chatpointsttv.Twitch.Channel;
 import me.gosdev.chatpointsttv.Twitch.TwitchEventType;
 import me.gosdev.chatpointsttv.Utils.LocalizationUtils;
+import me.gosdev.chatpointsttv.Utils.RandomTag;
 import me.gosdev.chatpointsttv.Utils.StreamerUtils;
 
 public class CPTTV_EventHandler {
@@ -127,6 +128,7 @@ public class CPTTV_EventHandler {
             }
         
             for (String cmd : reward.getCommands()) { // Event actions
+                cmd = RandomTag.replace(cmd); // {random:a|b|c} -> one random option (before {USER}, so viewer names can't inject tags)
                 cmd = cmd.replace("{USER}", chatter);
                 if (StreamerUtils.hasTag(cmd)) { // {streamer} -> Minecraft player of the channel that triggered the event
                     cmd = StreamerUtils.replaceTag(cmd, streamer.getName());

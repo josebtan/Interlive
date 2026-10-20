@@ -34,6 +34,8 @@ MANAGE_CHANNEL_POINT_REWARDS: true
 #     {EVENT} Extra event info (e.g., Reward Name).
 #     {streamer} Minecraft player of the streamer whose channel triggered the event (set when linking the account).
 #                Use it where a target player is expected, e.g.: SPAWN ZOMBIE 1 {streamer} / RUN CONSOLE give {streamer} diamond
+#     {random:a|b|c} One of the options, picked at random every time the command runs.
+#                e.g.: RUN CONSOLE cmi spawnmob wolf;{random:pale|woods|ashen};tamed {streamer}
 #
 #  They will be replaced by the plugin automatically.
 
