@@ -1,77 +1,285 @@
-# Take a look at the documentation website for more information on this config file: https://gosdev.me/chatpointsttv/config/#tiktokyml
-
-# To avoid rate limits, use may use your own EulerStream API key.
+# ==================================================================================
+#  CHATPOINTSTTV - TIKTOK EVENTS (default example)
+# ==================================================================================
+#  Full documentation: https://gosdev.me/chatpointsttv/config/#tiktokyml
+#
+#  Here you define what happens in Minecraft when something happens on a TikTok LIVE:
+#  follows, likes, gifts and shares. Every event is a list of ACTIONS that run in
+#  order, from top to bottom.
+#
+#  This file is shared by ALL streamers. Each event only affects the Minecraft player of
+#  the streamer whose LIVE triggered it (see "SEVERAL STREAMERS" below).
+#
+#  This example only uses vanilla commands, so it works without any other plugin.
+#  Feel free to edit it, delete what you don't need and add your own events.
+#  After editing, use /tiktok reload (or restart the server).
+#
+#  To avoid rate limits, you may use your own EulerStream API key:
 # EULERSTREAM_API_KEY:
 
-# You can set up here your TikTok events and actions.
-# Actions format:
-#     SPAWN {ENTITY_NAME} [AMOUNT] [TARGET PLAYER]
-#     RUN {TARGET PLAYER / "TARGET" / "CONSOLE"} {COMMAND}
-#     GIVE {ITEM} [AMOUNT] [TARGET PLAYER]
-#     EFFECT {EFFECT NAME / "RANDOM"} {STRENGTH} {DURATION} [TARGET PLAYER]
-#     EFFECT {CLEAR} [TARGET PLAYER]
-#
-#     DELETE {"ALL" / "HAND" / "RANDOM"} [TARGET PLAYER]
-#     SHUFFLE {"ALL" / TARGET PLAYER}
-#
-#     FREEZE {DURATION} [TARGET PLAYER]
-#
-#     SOUND {SOUND NAME} [TARGET PLAYER]
-#
-#     TNT {AMOUNT} [EXPLOSION TIME IN TICKS] [TARGET PLAYER]
-#
-#     CUSTOM_MSG {MESSAGE}
-#
-#  {} = Required
-#  [] = Optional
 
-# Extra fields:
-#     {USER} Viewer's username
-#     {AMOUNT} Like Combo/Gifted Items.
-#     {EVENT} Extra event info (e.g., Gift Item).
-#     {streamer} Minecraft player of the streamer whose channel triggered the event (set when linking the account).
-#                Use it where a target player is expected, e.g.: SPAWN ZOMBIE 1 {streamer} / RUN CONSOLE give {streamer} diamond
-#     {random:a|b|c} One of the options, picked at random every time the command runs.
-#                e.g.: RUN CONSOLE cmi spawnmob wolf;{random:pale|woods|ashen};tamed {streamer}
-#
-#  They will be replaced by the plugin automatically.
+# ----------------------------------------------------------------------------------
+#  SEVERAL STREAMERS
+# ----------------------------------------------------------------------------------
+#  - Link each TikTok channel to its Minecraft player with:
+#        /tiktok link <channel> [player]
+#    The player is whoever runs the command, or the one given at the end (needed when
+#    someone else or the console runs it). The channel is lowercase, without the leading at-sign.
+#  - The link is saved in the "accounts" file (plugin folder), for example:
+#        tiktok:
+#         - mychannel
+#        streamers:
+#          tiktok:
+#            mychannel: MyPlayer
+#    If a channel has no saved player, the player named like the channel is used.
+#    Only edit "accounts" while the server is stopped.
+#  - The LIVE chat (SHOW_CHAT in config.yml), the in-game alerts (INGAME_ALERTS) and the
+#    actions below only affect the streamer of that channel. If their player is not
+#    online, the event is ignored and a warning is logged in the console.
+#  - An action without a target player affects the streamer of the event. The same
+#    goes for "RUN TARGET" and "SHUFFLE ALL".
+#  - To add channel-specific events, put the actions inside a list named as the channel.
+#    To target all channels use "default" as the list key. See the documentation website.
 
-# To add a streamer-specific reward add the actions inside a list named as the desired channel.
-# To target all channels use "default" as the list key.
-# For more information, see examples in the documentation website.
+
+# ----------------------------------------------------------------------------------
+#  ACTIONS
+# ----------------------------------------------------------------------------------
+#  Format:
+#      SPAWN {ENTITY_NAME} [AMOUNT] [TARGET PLAYER]
+#      RUN {TARGET PLAYER / "TARGET" / "CONSOLE"} {COMMAND}
+#      GIVE {ITEM} [AMOUNT] [TARGET PLAYER]
+#      EFFECT {EFFECT NAME / "RANDOM"} {STRENGTH} {DURATION IN SECONDS} [TARGET PLAYER]
+#      EFFECT CLEAR [TARGET PLAYER]
+#      DELETE {"ALL" / "HAND" / "RANDOM"} [TARGET PLAYER]
+#      SHUFFLE {"ALL" / TARGET PLAYER}
+#      FREEZE {DURATION IN SECONDS} [TARGET PLAYER]
+#      SOUND {SOUND NAME} [TARGET PLAYER]
+#      TNT {AMOUNT} [EXPLOSION TIME IN TICKS] [TARGET PLAYER]
+#      CUSTOM_MSG {MESSAGE}
+#      WAIT {SECONDS}
+#
+#      {} = Required      [] = Optional
+#
+#  Notes:
+#   - RUN CONSOLE runs the command as the console. RUN {PLAYER} runs it as that player
+#     (it needs their permissions). RUN TARGET runs it as the streamer.
+#   - RUN removes ALL slashes "/" from the command, so "title ..." and "/title ..." are
+#     the same. Avoid command arguments that contain slashes.
+#   - Console commands run from the world spawn. To play sounds, spawn mobs or show
+#     particles around the streamer, start them with: execute at {streamer} run ...
+#   - EFFECT strength starts at 0 (0 = level I, 1 = level II...).
+#   - WAIT only pauses that event (decimals are fine, e.g. WAIT 0.5). It doesn't block
+#     other events or other streamers.
+#   - CUSTOM_MSG changes the text of the in-game alert of that event (it accepts {USER}
+#     and {AMOUNT}). It is only visible if INGAME_ALERTS is not "none".
+#   - In "title" commands, send the subtitle BEFORE the title, or it won't show.
+
+
+# ----------------------------------------------------------------------------------
+#  TAGS
+# ----------------------------------------------------------------------------------
+#  The plugin replaces them before running every action:
+#
+#      {USER}      Name of the viewer that triggered the event.
+#      {AMOUNT}    Like combo or number of gifts. Only available in LIKE_EVENTS and
+#                  GIFT_EVENTS.
+#      {streamer}  Minecraft player of the streamer whose LIVE triggered the event.
+#                  Use it wherever a player is expected:
+#                      SPAWN ZOMBIE 1 {streamer}
+#                      RUN CONSOLE give {streamer} minecraft:diamond
+#      {random:a|b|c}
+#                  One of the options, picked at random every time the action runs
+#                  (separate the options with |). It works anywhere in an action:
+#                      GIVE {random:COOKIE|BREAD|APPLE} 1 {streamer}
+#                  If an action creates several entities at once (AMOUNT > 1), the
+#                  option is picked only once for all of them.
+#
+#  Braces { } used by JSON (title...) or NBT ({Age:-24000}) are left untouched: the plugin
+#  only replaces the tags above.
+#  ({EVENT} can't be used in this file; it only works in the texts of locales.yml.)
+
+
+# ----------------------------------------------------------------------------------
+#  EVENTS
+# ----------------------------------------------------------------------------------
+#  To test an event without waiting for a LIVE (the channel must be linked to a player
+#  that is online, or the event is ignored):
+#      /tiktok test follow <viewer> <channel>
+#      /tiktok test like <viewer> <channel> <amount>
+#      /tiktok test gift <viewer> <channel> <gift> <amount>
+#      /tiktok test share <viewer> <channel>
+#  The "#test ..." comments below use "exampleStreamer": replace it with your channel.
 
 # If enabled, follow events from people who had already been following the channel will be ignored.
 FOLLOW_SPAM_PROTECTION: true
 
-# Uncomment any event class to enable it. Then, replace the placeholders and add the desired actions.
-# For follows and shares, put the desired action after the colon as a list. You shouldn't add anything else.
+
+# ============================================================
+# FOLLOW
+# ============================================================
+# Put the list of actions directly under FOLLOW_EVENTS, nothing else.
+
 FOLLOW_EVENTS:
-  - {ACTION 1}
-  - {ACTION 2}
+  #test /tiktok test follow exampleViewer exampleStreamer
+  - RUN CONSOLE title {streamer} subtitle {"text":"just followed!","color":"white"}
+  - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"light_purple"}
+  - RUN CONSOLE execute at {streamer} run particle minecraft:heart ~ ~1.8 ~ 0.5 0.5 0.5 0 12 normal
+  # A small random reward (one of the three items).
+  - GIVE {random:COOKIE|BREAD|APPLE} 1 {streamer}
+  # Music only for the streamer: start it, wait, then stop it. Since the sound is only
+  # played to {streamer}, several streamers can do this at the same time without
+  # cutting each other's music.
+  - RUN CONSOLE execute at {streamer} run playsound minecraft:music_disc.cat record {streamer} ~ ~ ~ 1 1
+  - WAIT 10
+  - RUN CONSOLE stopsound {streamer} record minecraft:music_disc.cat
+
+
+# ============================================================
+# LIKES
+# ============================================================
+# The key (150) is the minimum like combo that triggers the actions.
+# {AMOUNT} is the like combo.
 
 LIKE_EVENTS:
-  [MINIMUM LIKE COMBO]:
-    - {ACTION}
+  #test /tiktok test like exampleViewer exampleStreamer 150
+  150:
+    - RUN CONSOLE title {streamer} subtitle {"text":"sent {AMOUNT} likes","color":"white"}
+    - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"red"}
+    - SPAWN SKELETON 1 {streamer}
+    - RUN CONSOLE execute at {streamer} run playsound minecraft:entity.lightning_bolt.thunder master {streamer} ~ ~ ~ 1 1
+
+
+# ============================================================
+# GIFTS
+# ============================================================
+# The key is the gift name exactly as TikTok calls it (in English, case sensitive).
+# {AMOUNT} is the number of gifts sent.
+# Names with spaces are written the same here, but go between quotes in the test command.
+# /tiktok test gift <viewer> <channel> <gift> <amount>
 
 GIFT_EVENTS:
-  [GIFTED ITEM]:
-    - {ACTION}
+
+  Rose:   # {AMOUNT} zombies. SOUND without a player plays only for the streamer.
+    #test /tiktok test gift exampleViewer exampleStreamer Rose 1
+    - RUN CONSOLE title {streamer} subtitle {"text":"sent a Rose x{AMOUNT}","color":"white"}
+    - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"red"}
+    - SOUND ENTITY_GHAST_AMBIENT
+    - SPAWN ZOMBIE {AMOUNT} {streamer}
+
+  GG:   # {AMOUNT} spiders
+    #test /tiktok test gift exampleViewer exampleStreamer GG 1
+    - RUN CONSOLE title {streamer} subtitle {"text":"sent GG x{AMOUNT}","color":"white"}
+    - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"green"}
+    - SPAWN SPIDER {AMOUNT} {streamer}
+
+  Heart Me:   # 5 minutes of effects for the streamer
+    #test /tiktok test gift exampleViewer exampleStreamer "Heart Me" 1
+    - RUN CONSOLE title {streamer} subtitle {"text":"sent Heart Me x{AMOUNT}","color":"white"}
+    - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"light_purple"}
+    - EFFECT SPEED 1 300 {streamer}
+    - EFFECT ABSORPTION 2 300 {streamer}
+    - EFFECT REGENERATION 2 300 {streamer}
+    - EFFECT JUMP_BOOST 1 300 {streamer}
+    - EFFECT LUCK 2 300 {streamer}
+    - EFFECT STRENGTH 0 300 {streamer}
+    - RUN CONSOLE execute at {streamer} run particle minecraft:totem_of_undying ~ ~1 ~ 0.5 0.8 0.5 0.3 30 normal
+
+  You're awesome:   # a baby wolf with a random biome color
+    #test /tiktok test gift exampleViewer exampleStreamer "You're awesome" 1
+    - RUN CONSOLE title {streamer} subtitle {"text":"sent You're awesome x{AMOUNT}","color":"white"}
+    - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"gold"}
+    # Wolf variants: ashen, black, chestnut, pale, rusty, snowy, spotted, striped and woods.
+    # "pale" needs Minecraft 1.21.5 or newer: remove it from the list on older versions.
+    # The variant is picked once per gift, so every wolf of the same gift has the same color.
+    - RUN CONSOLE execute at {streamer} run summon wolf ~ ~ ~ {variant:"minecraft:{random:ashen|black|chestnut|pale|rusty|snowy|spotted|striped|woods}",Age:-24000}
+
+  Finger Heart:   # {AMOUNT} creepers
+    #test /tiktok test gift exampleViewer exampleStreamer "Finger Heart" 1
+    - RUN CONSOLE title {streamer} subtitle {"text":"sent a Finger Heart x{AMOUNT}","color":"white"}
+    - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"light_purple"}
+    - SPAWN CREEPER {AMOUNT} {streamer}
+
+  Perfume:   # {AMOUNT} mobs of a random type from the Nether
+    #test /tiktok test gift exampleViewer exampleStreamer Perfume 1
+    - RUN CONSOLE title {streamer} subtitle {"text":"sent Perfume x{AMOUNT}","color":"white"}
+    - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"gold"}
+    - SPAWN {random:BLAZE|PIGLIN|HOGLIN|WITHER_SKELETON} {AMOUNT} {streamer}
+
+  Doughnut:   # water bucket + a short flight: the streamer must land in the water!
+    #test /tiktok test gift exampleViewer exampleStreamer Doughnut 1
+    - RUN CONSOLE title {streamer} subtitle {"text":"sent a Doughnut x{AMOUNT}","color":"white"}
+    - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"yellow"}
+    - GIVE WATER_BUCKET 1 {streamer}
+    # Levitation level 5 for 3 seconds lifts the streamer about 13 blocks.
+    - RUN CONSOLE effect give {streamer} minecraft:levitation 3 4 true
+
+  Hat and Mustache:   # {AMOUNT} wardens (dangerous!)
+    #test /tiktok test gift exampleViewer exampleStreamer "Hat and Mustache" 1
+    - RUN CONSOLE title {streamer} subtitle {"text":"sent a Hat and Mustache x{AMOUNT}","color":"white"}
+    - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"dark_aqua"}
+    - SPAWN WARDEN {AMOUNT} {streamer}
+
+  Galaxy:   # the big one: withers, wardens and a lightning sound
+    #test /tiktok test gift exampleViewer exampleStreamer Galaxy 1
+    - RUN CONSOLE title {streamer} subtitle {"text":"sent a Galaxy x{AMOUNT}","color":"white"}
+    - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"dark_purple"}
+    - RUN CONSOLE execute at {streamer} run playsound minecraft:entity.lightning_bolt.impact master {streamer} ~ ~ ~ 1 1
+    - SPAWN WITHER {AMOUNT} {streamer}
+    - SPAWN WARDEN {AMOUNT} {streamer}
+
+  # More action examples (remove the # to use them):
+  #   - FREEZE 5 {streamer}                  # Freezes the streamer in place for 5 seconds.
+  #   - TNT {AMOUNT} 60 {streamer}           # {AMOUNT} primed TNT with a 3 second fuse.
+  #   - DELETE HAND {streamer}               # Deletes the item the streamer is holding.
+  #   - SHUFFLE {streamer}                   # Shuffles the streamer's inventory.
+  #   - EFFECT CLEAR {streamer}              # Removes all the effects from the streamer.
+  #   - RUN TARGET say {USER} sent a gift    # Runs the command as the streamer.
+  #   - CUSTOM_MSG {USER} sent x{AMOUNT}     # Custom in-game alert text.
+
+
+# ============================================================
+# SHARE
+# ============================================================
+# Put the list of actions directly under SHARE_EVENTS, nothing else.
 
 SHARE_EVENTS:
-   - {ACTION}
+  #test /tiktok test share exampleViewer exampleStreamer
+  - RUN CONSOLE title {streamer} subtitle {"text":"shared the LIVE","color":"white"}
+  - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"aqua"}
+  - RUN CONSOLE title {streamer} actionbar {"text":"{USER} has shared the LIVE!","color":"aqua"}
+  - EFFECT SPEED 1 8 {streamer}
+  - EFFECT JUMP_BOOST 1 8 {streamer}
+  - EFFECT REGENERATION 1 8 {streamer}
+  - SOUND ENTITY_EXPERIENCE_ORB_PICKUP {streamer}
+  - RUN CONSOLE execute at {streamer} run particle minecraft:firework ~ ~1 ~ 0.4 0.6 0.4 0.1 25 normal
 
-# Add chat bot and other unwanted chatter usernames (in lowercase) to this list to prevent their messages displaying on the in-game chat.
+
+# ============================================================
+# CHAT
+# ============================================================
+# Add chat bots and other unwanted chatter usernames (in lowercase) to this list to
+# prevent their messages from displaying on the in-game chat.
+# Example: CHAT_BLACKLIST: [nightbot, otherbot]
+
 CHAT_BLACKLIST: []
 
-# OVERRIDEN CONFIGURATION:
-# Uncomment and change the values to override the default configuration for TikTok events.
-# If it is left commented, the default value in config.yml will be used.
 
-# Adds glow effect to spawned mobs
+# ============================================================
+# OVERRIDES
+# ============================================================
+# These values replace the ones in config.yml only for TikTok events.
+# If they are commented out, the value in config.yml is used.
+#
+# MOB_GLOW: true               -> mobs created with SPAWN glow.
+# DISPLAY_NAME_ON_MOB: true    -> mobs created with SPAWN carry the viewer's name.
+#                                 (Mobs created with commands, like "summon", are named
+#                                 with their own NBT instead.)
+# INGAME_ALERTS: none | chat | title | all
+#                              -> automatic in-game alert of every event, only for the streamer.
+
 # MOB_GLOW: true
-
-# Sets chatter's name to spawned mobs
 # DISPLAY_NAME_ON_MOB: true
 
-# In-game event alerts mode.
-# INGAME_ALERTS: chat
+# The examples above already show their own titles, so the automatic alerts are turned off.
+INGAME_ALERTS: none
