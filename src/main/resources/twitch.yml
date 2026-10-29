@@ -1,4 +1,18 @@
 # Take a look at the documentation website for more information on this config file: https://gosdev.me/chatpointsttv/config/#tiktokyml
+#
+# ----------------------------------------------------------------------------------
+#  PROFILES (several event configurations)
+# ----------------------------------------------------------------------------------
+#  This file is the "default" profile. You can have more sets of events (for example one
+#  for survival and one for each minigame) and switch between them at any time:
+#      /cpttv profile create <name>   Copies the default twitch.yml and tiktok.yml to
+#                                     plugins/ChatPointsTTV/profiles/<name>/
+#      /cpttv profile <name>          Activates a profile (/cpttv profile lists them)
+#      /cpttv menu                    In-game menu: profiles, events on/off, reload and tests
+#  Each profile is a complete copy of this file, so edit the files inside its folder.
+#  If a profile has no twitch.yml, nothing happens for this platform while it is active.
+#  The active profile is saved in the "accounts" file. The TikTok profile changes right away,
+#  the Twitch module restarts to apply it.
 
 # Automatically show and hide and mark as completed redemptions of Channel Point Rewards created by the plugin.
 MANAGE_CHANNEL_POINT_REWARDS: true

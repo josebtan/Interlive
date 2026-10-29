@@ -34,6 +34,7 @@ import me.gosdev.chatpointsttv.TikTok.TikTokEventType;
 import me.gosdev.chatpointsttv.Twitch.Channel;
 import me.gosdev.chatpointsttv.Twitch.TwitchEventType;
 import me.gosdev.chatpointsttv.Utils.LocalizationUtils;
+import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import me.gosdev.chatpointsttv.Utils.RandomTag;
 import me.gosdev.chatpointsttv.Utils.StreamerUtils;
 
@@ -53,6 +54,7 @@ public class CPTTV_EventHandler {
     }
 
     public static void onEvent(Platforms platform, EventType type, Event reward, String chatter, String channel, Optional<String> event, Optional<Integer> amount) {
+        if (!ProfileManager.eventsEnabled) return; // Events have been switched off (/cpttv menu)
         new Thread (()-> {
             String errorStr = "There was an error running a " + type + " action: ";
             if (ChatPointsTTV.logEvents) Bukkit.getConsoleSender().sendMessage(getEventMessage(platform, type, chatter, channel, event, amount));

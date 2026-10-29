@@ -14,6 +14,20 @@
 #  Feel free to edit it, delete what you don't need and add your own events.
 #  After editing, use /tiktok reload (or restart the server).
 #
+# ----------------------------------------------------------------------------------
+#  PROFILES (several event configurations)
+# ----------------------------------------------------------------------------------
+#  This file is the "default" profile. You can have more sets of events (for example one
+#  for survival and one for each minigame) and switch between them at any time:
+#      /cpttv profile create <name>   Copies the default tiktok.yml and twitch.yml to
+#                                     plugins/ChatPointsTTV/profiles/<name>/
+#      /cpttv profile <name>          Activates a profile (/cpttv profile lists them)
+#      /cpttv menu                    In-game menu: profiles, events on/off, reload and tests
+#  Each profile is a complete copy of this file, so edit the files inside its folder.
+#  If a profile has no tiktok.yml, nothing happens for this platform while it is active.
+#  The active profile is saved in the "accounts" file. The TikTok profile changes right away,
+#  the Twitch module restarts to apply it.
+#
 #  To avoid rate limits, you may use your own EulerStream API key:
 # EULERSTREAM_API_KEY:
 

@@ -66,6 +66,20 @@ public class AccountsManager {
         save();
     }
 
+    /** Runtime state of the plugin (active profile, events switch...), saved in the accounts file. */
+    public String getState(String key, String def) {
+        return accounts.getString("state." + key, def);
+    }
+
+    public boolean getStateBoolean(String key, boolean def) {
+        return accounts.getBoolean("state." + key, def);
+    }
+
+    public void setState(String key, Object value) {
+        accounts.set("state." + key, value);
+        save();
+    }
+
     public void removeAccount(Platforms plat, String user) {
         accounts.getConfigurationSection(plat.getName().toLowerCase()).set(user, null);
         save();

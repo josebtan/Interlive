@@ -20,12 +20,14 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import me.gosdev.chatpointsttv.GUI.Menus;
 import me.gosdev.chatpointsttv.TikTok.TikTokClient;
 import me.gosdev.chatpointsttv.TikTok.TikTokCommandController;
 import me.gosdev.chatpointsttv.Twitch.TwitchClient;
 import me.gosdev.chatpointsttv.Twitch.TwitchCommandController;
 import me.gosdev.chatpointsttv.Utils.AccountsManager;
 import me.gosdev.chatpointsttv.Utils.FollowerLog;
+import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.ComponentBuilder;
@@ -99,11 +101,45 @@ public class ChatPointsTTV extends JavaPlugin {
         if (tiktok == null || !tiktok.isStarted()) tiktok = new TikTokClient(p);
     }
 
+    /** Restarts only the Twitch module (used when the active profile changes). */
+    public static void reloadTwitch(CommandSender sender) {
+        if (twitch == null || !twitch.isStarted()) return;
+        if (!twitch.reloading.compareAndSet(false, true)) return;
+
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            twitch.stop(sender);
+            try {
+                twitch.stopThread.join();
+            } catch (InterruptedException ex) {
+            }
+            enableTwitch(sender);
+        });
+    }
+
+    /** Starts the Twitch module if it is stopped, or stops it if it is running. */
+    public static void toggleTwitch(CommandSender sender) {
+        if (twitch != null && twitch.isStarted()) {
+            if (!twitch.reloading.get()) twitch.stop(sender);
+        } else if (twitch == null || !twitch.reloading.get()) {
+            enableTwitch(sender);
+        }
+    }
+
+    /** Starts the TikTok module if it is stopped, or stops it if it is running. */
+    public static void toggleTikTok(CommandSender sender) {
+        if (tiktok != null && tiktok.isStarted()) {
+            if (!tiktok.isReloading()) tiktok.stop(sender);
+        } else if (tiktok == null || !tiktok.isReloading()) {
+            enableTikTok(sender);
+        }
+    }
+
     @Override
     public void onEnable() {
         plugin = this;
         accounts = new AccountsManager();
         PluginManager pm = Bukkit.getServer().getPluginManager();
+        ProfileManager.loadState();
 
         if (metrics == null) metrics = new Metrics(this, 22873);
 
@@ -181,6 +217,8 @@ public class ChatPointsTTV extends JavaPlugin {
         }
 
         VersionCheck.check();
+
+        pm.registerEvents(new Menus(), this); // In-game menus (/cpttv menu)
 
         pm.registerEvents(new Listener() {
             @EventHandler

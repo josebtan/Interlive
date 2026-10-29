@@ -55,6 +55,7 @@ import me.gosdev.chatpointsttv.Platforms;
 import me.gosdev.chatpointsttv.Utils.ColorUtils;
 import me.gosdev.chatpointsttv.Utils.FollowerLog;
 import me.gosdev.chatpointsttv.Utils.Scopes;
+import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import me.gosdev.chatpointsttv.Utils.StreamerUtils;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
@@ -129,11 +130,7 @@ public class TwitchClient {
             try {
                 CPTTV_EventHandler.clearActions(Platforms.TWITCH); // Make sure actions will be parsed again
 
-                File twitchConfigFile = new File(ChatPointsTTV.getPlugin().getDataFolder(), "twitch.yml");
-                if (!twitchConfigFile.exists()) {
-                    ChatPointsTTV.getPlugin().saveResource(twitchConfigFile.getName(), false);
-                }
-                twitchConfig = YamlConfiguration.loadConfiguration(twitchConfigFile);
+                twitchConfig = ProfileManager.load("twitch.yml"); // From the active profile
 
                 accountsFile = new File(ChatPointsTTV.getPlugin().getDataFolder(), "accounts");
                 accountsConfig = YamlConfiguration.loadConfiguration(accountsFile);

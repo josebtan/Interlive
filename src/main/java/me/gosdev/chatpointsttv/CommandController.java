@@ -1,5 +1,6 @@
 package me.gosdev.chatpointsttv;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,6 +9,8 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 
+import me.gosdev.chatpointsttv.GUI.Menus;
+import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -23,6 +26,8 @@ public class CommandController implements TabExecutor {
         ChatColor.GRAY + "Usage: " + Bukkit.getPluginCommand("cpttv").getUsage() + ChatColor.RESET + "\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv status: " + ChatColor.RESET + "Displays information about the plugin.\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv reload: " + ChatColor.RESET + "Restarts the plugin along with all modules and reloads configuration files.\n" +
+        ChatColor.LIGHT_PURPLE + "/cpttv menu: " + ChatColor.RESET + "Opens the in-game menu (profiles, events on/off, reload, event tests).\n" +
+        ChatColor.LIGHT_PURPLE + "/cpttv profile [name|create <name>]: " + ChatColor.RESET + "Lists, activates or creates event profiles.\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv set <player> <permission> [true|false|unset]: " + ChatColor.RESET + "Sets a ChatPointsTTV permission.\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv help: " + ChatColor.RESET + "Displays this help message.").create()[0];
 
@@ -49,6 +54,18 @@ public class CommandController implements TabExecutor {
                     setPermission(sender, args);
                     return true;
 
+                case "menu":
+                    if (!(sender instanceof Player)) {
+                        sender.sendMessage(ChatColor.RED + "The menu can only be opened in-game.");
+                        return true;
+                    }
+                    Menus.openMain((Player) sender);
+                    return true;
+
+                case "profile":
+                    profile(sender, args);
+                    return true;
+
                 case "help":
                     help(sender);
                     return true;
@@ -59,6 +76,44 @@ public class CommandController implements TabExecutor {
                     return true;
             }
         }
+    }
+
+    private void profile(CommandSender sender, String[] args) {
+        if (args.length == 1 || args[1].equalsIgnoreCase("list")) {
+            String active = ProfileManager.getActive();
+            sender.sendMessage(ChatPointsTTV.msgPrefix + "Event profiles:");
+            for (String name : ProfileManager.list()) {
+                sender.sendMessage(name.equals(active) ? ChatColor.GREEN + "  > " + name + " (active)" : ChatColor.GRAY + "    " + name);
+            }
+            sender.sendMessage(ChatColor.GRAY + "Use /cpttv profile <name> to activate one, or /cpttv profile create <name> to create a new one.");
+            return;
+        }
+
+        if (args[1].equalsIgnoreCase("create")) {
+            if (args.length != 3) {
+                sender.sendMessage(ChatColor.RED + "Usage: /cpttv profile create <name>");
+                return;
+            }
+            String name = args[2];
+            if (!ProfileManager.isValidName(name) || ProfileManager.isReservedName(name)) {
+                sender.sendMessage(ChatColor.RED + "Invalid name. Use 1-32 letters, numbers, - or _ (\"default\", \"create\" and \"list\" are reserved).");
+                return;
+            }
+            if (ProfileManager.exists(name)) {
+                sender.sendMessage(ChatColor.RED + "Profile \"" + name + "\" already exists.");
+                return;
+            }
+            try {
+                ProfileManager.create(name);
+                sender.sendMessage(ChatPointsTTV.msgPrefix + "Profile " + ChatColor.GREEN + name + ChatColor.WHITE + " created as a copy of the default one. Edit the files in plugins/ChatPointsTTV/" + ProfileManager.FOLDER + "/" + name + "/ and activate it with /cpttv profile " + name + ".");
+            } catch (IOException e) {
+                sender.sendMessage(ChatColor.RED + "Couldn't create the profile: " + e.getMessage());
+                e.printStackTrace();
+            }
+            return;
+        }
+
+        ProfileManager.switchTo(sender, args[1]);
     }
 
     private void help(CommandSender p) {
@@ -86,6 +141,7 @@ public class CommandController implements TabExecutor {
 
         msg.addExtra(ChatColor.LIGHT_PURPLE + "Plugin Version: " + ChatColor.WHITE + ChatPointsTTV.getPlugin().getDescription().getVersion());
         if (!VersionCheck.runningLatest) msg.addExtra(updButton);
+        msg.addExtra(ChatColor.LIGHT_PURPLE + "\nActive Profile: " + ChatColor.WHITE + ProfileManager.getActive() + (ProfileManager.eventsEnabled ? "" : ChatColor.RED + " (events OFF)"));
 
         TextComponent twitchStatus = new TextComponent(ChatColor.LIGHT_PURPLE + "\n\nTwitch Module: " + ChatColor.RESET);
         if (ChatPointsTTV.getTwitch().isStarted()) {
@@ -205,6 +261,13 @@ public class CommandController implements TabExecutor {
             available.add("reload");
             available.add("status");
             available.add("set");
+            available.add("menu");
+            available.add("profile");
+        }
+
+        if (args[0].equalsIgnoreCase("profile") && args.length == 2) {
+            available.add("create");
+            available.addAll(ProfileManager.list());
         }
 
         if (args[0].equalsIgnoreCase("set")) {

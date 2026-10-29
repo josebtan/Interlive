@@ -34,6 +34,7 @@ import me.gosdev.chatpointsttv.AlertMode;
 import me.gosdev.chatpointsttv.ChatPointsTTV;
 import me.gosdev.chatpointsttv.Events.CPTTV_EventHandler;
 import me.gosdev.chatpointsttv.Platforms;
+import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import me.gosdev.chatpointsttv.Utils.StreamerUtils;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
@@ -53,7 +54,7 @@ public class TikTokClient {
     private final ConcurrentHashMap<String, LiveClient> clients = new ConcurrentHashMap<>();
 
     private TikTokEvents eventHandler;
-    private FileConfiguration tiktokConfig;
+    private volatile FileConfiguration tiktokConfig;
     private List<String> chatBlacklist;
 
     public Boolean shouldMobsGlow;
@@ -79,6 +80,30 @@ public class TikTokClient {
         return eventHandler;
     }
 
+    /** Reads tiktok.yml from the active profile. */
+    private void loadConfig() {
+        tiktokConfig = ProfileManager.load("tiktok.yml");
+        chatBlacklist = tiktokConfig.getStringList("CHAT_BLACKLIST");
+
+        // Configuration overrides
+        shouldMobsGlow = tiktokConfig.getBoolean("MOB_GLOW", ChatPointsTTV.shouldMobsGlow);
+        nameSpawnedMobs = tiktokConfig.getBoolean("DISPLAY_NAME_ON_MOB", ChatPointsTTV.nameSpawnedMobs);
+        alertMode = AlertMode.valueOf(tiktokConfig.getString("INGAME_ALERTS", ChatPointsTTV.alertMode.toString()).toUpperCase());
+    }
+
+    /** Applies the (newly selected) profile without disconnecting from any LIVE. */
+    public void reloadProfile() {
+        CPTTV_EventHandler.clearActions(Platforms.TIKTOK); // Make sure actions will be parsed again
+        loadConfig();
+    }
+
+    /** EulerStream API key from the active profile, or from the default profile if the active one has none. */
+    private String getApiKey() {
+        if (tiktokConfig.isString("EULERSTREAM_API_KEY")) return tiktokConfig.getString("EULERSTREAM_API_KEY");
+        FileConfiguration defaultConfig = ProfileManager.loadDefault("tiktok.yml");
+        return defaultConfig.isString("EULERSTREAM_API_KEY") ? defaultConfig.getString("EULERSTREAM_API_KEY") : null;
+    }
+
     public TikTokClient(CommandSender p) {
         Bukkit.getScheduler().runTaskAsynchronously(ChatPointsTTV.getPlugin(), () -> {
             reloading.set(true);
@@ -88,19 +113,8 @@ public class TikTokClient {
 
             CPTTV_EventHandler.clearActions(Platforms.TIKTOK); // Make sure actions will be parsed again
 
-            File tiktokConfigFile = new File(plugin.getDataFolder(), "tiktok.yml");
-            if (!tiktokConfigFile.exists()) {
-                plugin.saveResource(tiktokConfigFile.getName(), false);
-            }
-
-            tiktokConfig = YamlConfiguration.loadConfiguration(tiktokConfigFile);
-            chatBlacklist = tiktokConfig.getStringList("CHAT_BLACKLIST");
+            loadConfig();
             eventHandler = new TikTokEvents();
-
-            // Configuration overrides
-            shouldMobsGlow = tiktokConfig.getBoolean("MOB_GLOW", ChatPointsTTV.shouldMobsGlow);
-            nameSpawnedMobs = tiktokConfig.getBoolean("DISPLAY_NAME_ON_MOB", ChatPointsTTV.nameSpawnedMobs);
-            alertMode = AlertMode.valueOf(tiktokConfig.getString("INGAME_ALERTS", ChatPointsTTV.alertMode.toString()).toUpperCase());
 
 
             started = true;
@@ -179,8 +193,9 @@ public class TikTokClient {
                 HttpClientSettings httpSettings = settings.getHttpSettings();
                 httpSettings.setTimeout(Duration.of(30L, SECONDS));
 
-                if (tiktokConfig.isString("EULERSTREAM_API_KEY")) {
-                    settings.setApiKey(tiktokConfig.getString("EULERSTREAM_API_KEY"));
+                String apiKey = getApiKey();
+                if (apiKey != null) {
+                    settings.setApiKey(apiKey);
                 }
                 settings.setHttpSettings(httpSettings);
             });
@@ -215,7 +230,7 @@ public class TikTokClient {
                     }
                     if (i == maxRetries) {
                         if (ex instanceof TikTokSignServerException) {
-                            p.sendMessage(ChatColor.RED + "There was an error while connecting to @" + username + "'s LIVE." + (tiktokConfig.isString("EULERSTREAM_API_KEY") ? " Please check your API key." : " Please try again."));
+                            p.sendMessage(ChatColor.RED + "There was an error while connecting to @" + username + "'s LIVE." + (getApiKey() != null ? " Please check your API key." : " Please try again."));
                         } else if (ex instanceof TikTokLiveRequestException && ex.getCause() instanceof HttpTimeoutException) {
                             p.sendMessage(ChatColor.RED + "Connection timed out while connecting to @" + username + "'s LIVE. Please try again.");
                         } else {
