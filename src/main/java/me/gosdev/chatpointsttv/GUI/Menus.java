@@ -41,7 +41,7 @@ import net.md_5.bungee.api.ChatColor;
  * In-game menus (/cpttv menu): manage profiles, switch events and modules on/off, reload the plugin and test events.
  */
 public class Menus implements Listener {
-    private enum MenuType { MAIN, PROFILES, TEST_STREAMERS, TEST_EVENTS }
+    private enum MenuType { MAIN, PROFILES, PROFILE_CHOICE, TEST_STREAMERS, TEST_EVENTS }
 
     private static class MenuHolder implements InventoryHolder {
         private final MenuType type;
@@ -113,6 +113,14 @@ public class Menus implements Listener {
         }, 60L);
     }
 
+    /** Rebuilds a menu a moment later, if the player still has that kind of menu open (used after changes that finish asynchronously). */
+    private static void refreshLater(Player player, MenuType type, long ticks, Runnable rebuild) {
+        Bukkit.getScheduler().runTaskLater(ChatPointsTTV.getPlugin(), () -> {
+            MenuHolder holder = openMenus.get(player.getUniqueId());
+            if (player.isOnline() && holder != null && holder.type == type) rebuild.run();
+        }, ticks);
+    }
+
     private static String onOff(boolean state) {
         return state ? ChatColor.GREEN + "ON" : ChatColor.RED + "OFF";
     }
@@ -144,10 +152,11 @@ public class Menus implements Listener {
         MenuHolder h = create(MenuType.MAIN, 27, "ChatPointsTTV");
 
         set(h, 10, item(Material.BOOKSHELF, ChatColor.GOLD + "Profiles",
-            ChatColor.GRAY + "Active: " + ChatColor.WHITE + ProfileManager.getActive(),
+            ChatColor.GRAY + "Default: " + ChatColor.WHITE + ProfileManager.getDefaultProfile(),
+            ChatColor.GRAY + "Each streamer can use a different one.",
             "",
-            ChatColor.YELLOW + "Click to choose a profile"),
-            t -> openProfiles(p));
+            ChatColor.YELLOW + "Click to choose profiles"),
+            t -> openProfileScopes(p));
 
         boolean eventsOn = ProfileManager.eventsEnabled;
         set(h, 11, item(eventsOn ? Material.LIME_DYE : Material.GRAY_DYE, ChatColor.WHITE + "Events: " + onOff(eventsOn),
@@ -208,7 +217,7 @@ public class Menus implements Listener {
     private static ItemStack statusItem(boolean tiktokOn, boolean twitchOn) {
         List<String> lore = new ArrayList<>();
         lore.add(ChatColor.GRAY + "Version: " + ChatColor.WHITE + ChatPointsTTV.getPlugin().getDescription().getVersion());
-        lore.add(ChatColor.GRAY + "Profile: " + ChatColor.WHITE + ProfileManager.getActive());
+        lore.add(ChatColor.GRAY + "Default profile: " + ChatColor.WHITE + ProfileManager.getDefaultProfile());
         lore.add(ChatColor.GRAY + "Events: " + onOff(ProfileManager.eventsEnabled));
         lore.add(ChatColor.GRAY + "TikTok: " + onOff(tiktokOn) + ChatColor.GRAY + "  Twitch: " + onOff(twitchOn));
         lore.add("");
@@ -218,7 +227,7 @@ public class Menus implements Listener {
         if (targets.isEmpty()) lore.add(ChatColor.DARK_GRAY + "  (no linked channels)");
         for (int i = 0; i < targets.size() && i < 6; i++) {
             Target t = targets.get(i);
-            lore.add(ChatColor.WHITE + "  " + t.platform.getName() + " " + t.channel + ChatColor.GRAY + " -> " + playerLabel(t));
+            lore.add(ChatColor.WHITE + "  " + t.platform.getName() + " " + t.channel + ChatColor.GRAY + " -> " + playerLabel(t) + ChatColor.GRAY + " [" + ProfileManager.getProfileFor(t.platform, t.channel) + "]");
         }
         if (targets.size() > 6) lore.add(ChatColor.DARK_GRAY + "  ... and " + (targets.size() - 6) + " more");
 
@@ -234,14 +243,8 @@ public class Menus implements Listener {
     /** Every linked channel (TikTok accounts and connected Twitch channels). */
     private static List<Target> getTargets() {
         List<Target> targets = new ArrayList<>();
-        for (String user : ChatPointsTTV.getAccountsManager().getAccounts(Platforms.TIKTOK)) {
-            if (!user.isBlank()) targets.add(new Target(Platforms.TIKTOK, user));
-        }
-        TwitchClient twitch = ChatPointsTTV.getTwitch();
-        if (twitch != null && twitch.isStarted()) {
-            for (String channel : twitch.getListenedChannels().keySet()) {
-                targets.add(new Target(Platforms.TWITCH, channel));
-            }
+        for (ProfileManager.LinkedChannel linked : ProfileManager.getLinkedChannels()) {
+            targets.add(new Target(linked.platform, linked.channel));
         }
         return targets;
     }
@@ -250,30 +253,108 @@ public class Menus implements Listener {
     //  Profiles
     // ------------------------------------------------------------------------------------------
 
-    public static void openProfiles(Player p) {
+    /** First step: choose whose profile to change (everyone's default, or one streamer's). */
+    public static void openProfileScopes(Player p) {
         MenuHolder h = create(MenuType.PROFILES, 54, "Profiles");
-        String active = ProfileManager.getActive();
+
+        set(h, 0, item(Material.BOOKSHELF, ChatColor.GOLD + "Everyone (default profile)",
+            ChatColor.GRAY + "Default profile: " + ChatColor.WHITE + ProfileManager.getDefaultProfile(),
+            ChatColor.GRAY + "Used by every streamer that",
+            ChatColor.GRAY + "hasn't chosen their own.",
+            "",
+            ChatColor.YELLOW + "Click to change"),
+            t -> openProfileChoice(p, null));
+
+        int slot = 9;
+        for (Map.Entry<String, List<ProfileManager.LinkedChannel>> entry : ProfileManager.getStreamers().entrySet()) {
+            if (slot >= 45) break;
+            List<ProfileManager.LinkedChannel> channels = entry.getValue();
+            String player = channels.get(0).player;
+            boolean own = ProfileManager.hasOwnProfile(player);
+
+            List<String> lore = new ArrayList<>();
+            lore.add(ChatColor.GRAY + "Profile: " + ChatColor.WHITE + ProfileManager.getProfileOfPlayer(player) + ChatColor.GRAY + (own ? " (own)" : " (default)"));
+            for (ProfileManager.LinkedChannel channel : channels) {
+                lore.add(ChatColor.GRAY + channel.platform.getName() + ": " + ChatColor.WHITE + channel.channel);
+            }
+            lore.add(Bukkit.getPlayerExact(player) != null ? ChatColor.GREEN + "Online" : ChatColor.RED + "Offline");
+            lore.add("");
+            lore.add(ChatColor.YELLOW + "Click to choose their profile");
+
+            set(h, slot, item(Material.PLAYER_HEAD, ChatColor.AQUA + player, lore.toArray(new String[0])), t -> openProfileChoice(p, player));
+            slot++;
+        }
+
+        if (slot == 9) {
+            set(h, 22, item(Material.BARRIER, ChatColor.RED + "No linked channels",
+                ChatColor.GRAY + "Link one with " + ChatColor.WHITE + "/tiktok link <channel>",
+                ChatColor.GRAY + "or " + ChatColor.WHITE + "/twitch link"), null);
+        }
+
+        set(h, 49, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openMain(p));
+        set(h, 53, item(Material.PAPER, ChatColor.AQUA + "New profile",
+            ChatColor.GRAY + "Copy the default files into a new profile:",
+            ChatColor.WHITE + "/cpttv profile create <name>",
+            ChatColor.GRAY + "then edit profiles/<name>/ in the plugin folder."), null);
+
+        open(p, h);
+    }
+
+    /** Second step: choose the profile for everyone's default (player == null) or for one streamer. */
+    public static void openProfileChoice(Player p, String player) {
+        MenuHolder h = create(MenuType.PROFILE_CHOICE, 54, player == null ? "Profile: everyone" : "Profile: " + player);
+        String current = player == null ? ProfileManager.getDefaultProfile() : ProfileManager.getProfileOfPlayer(player);
+        boolean own = player != null && ProfileManager.hasOwnProfile(player);
         List<String> profiles = ProfileManager.list();
 
         for (int i = 0; i < profiles.size() && i < 45; i++) {
             String name = profiles.get(i);
-            boolean isActive = name.equals(active);
+            boolean isCurrent = name.equals(current);
             boolean hasTikTok = ProfileManager.getFile(name, "tiktok.yml").exists();
             boolean hasTwitch = ProfileManager.getFile(name, "twitch.yml").exists();
 
-            set(h, i, item(isActive ? Material.LIME_CONCRETE : Material.WHITE_CONCRETE,
-                (isActive ? ChatColor.GREEN : ChatColor.WHITE) + name + (isActive ? " (active)" : ""),
-                ChatColor.GRAY + "tiktok.yml: " + (hasTikTok ? ChatColor.WHITE + "found" : ChatColor.RED + "missing"),
-                ChatColor.GRAY + "twitch.yml: " + (hasTwitch ? ChatColor.WHITE + "found" : ChatColor.RED + "missing"),
-                "",
-                isActive ? ChatColor.GREEN + "Currently active" : ChatColor.YELLOW + "Click to activate"),
-                isActive ? null : t -> {
-                    ProfileManager.switchTo(p, name);
-                    openProfiles(p);
+            List<String> lore = new ArrayList<>();
+            lore.add(ChatColor.GRAY + "tiktok.yml: " + (hasTikTok ? ChatColor.WHITE + "found" : ChatColor.RED + "missing"));
+            lore.add(ChatColor.GRAY + "twitch.yml: " + (hasTwitch ? ChatColor.WHITE + "found" : ChatColor.RED + "missing"));
+            lore.add("");
+            if (isCurrent && (player == null || own)) {
+                lore.add(ChatColor.GREEN + "Currently in use");
+            } else if (isCurrent) {
+                lore.add(ChatColor.GREEN + "In use (following the default profile)");
+                lore.add(ChatColor.YELLOW + "Click to keep it even if the default changes");
+            } else if (player == null) {
+                lore.add(ChatColor.YELLOW + "Click: use it as the default");
+                lore.add(ChatColor.YELLOW + "Shift + click: use it for everyone");
+                lore.add(ChatColor.GRAY + "(resets the streamers' own choices)");
+            } else {
+                lore.add(ChatColor.YELLOW + "Click to use it");
+            }
+
+            boolean noAction = isCurrent && (player == null || own);
+            set(h, i, item(isCurrent ? Material.LIME_CONCRETE : Material.WHITE_CONCRETE,
+                (isCurrent ? ChatColor.GREEN : ChatColor.WHITE) + name + (isCurrent ? " (in use)" : ""),
+                lore.toArray(new String[0])),
+                noAction ? null : t -> {
+                    if (player == null) ProfileManager.setDefaultProfile(p, name, t.isShiftClick());
+                    else ProfileManager.setStreamerProfile(p, player, name);
+                    openProfileChoice(p, player);
+                    refreshLater(p, MenuType.PROFILE_CHOICE, 60L, () -> openProfileChoice(p, player)); // Twitch applies the change a few seconds later
                 });
         }
 
-        set(h, 49, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openMain(p));
+        if (player != null && own) {
+            set(h, 47, item(Material.COMPASS, ChatColor.AQUA + "Follow the default profile",
+                ChatColor.GRAY + "Default profile: " + ChatColor.WHITE + ProfileManager.getDefaultProfile(),
+                "",
+                ChatColor.YELLOW + "Click to use it"),
+                t -> {
+                    ProfileManager.setStreamerProfile(p, player, null);
+                    openProfileChoice(p, player);
+                    refreshLater(p, MenuType.PROFILE_CHOICE, 60L, () -> openProfileChoice(p, player));
+                });
+        }
+
+        set(h, 49, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openProfileScopes(p));
         set(h, 53, item(Material.PAPER, ChatColor.AQUA + "New profile",
             ChatColor.GRAY + "Copy the default files into a new profile:",
             ChatColor.WHITE + "/cpttv profile create <name>",
@@ -301,6 +382,7 @@ public class Menus implements Listener {
             boolean online = StreamerUtils.getPlayer(target.platform, target.channel) != null;
             List<String> lore = new ArrayList<>();
             lore.add(ChatColor.GRAY + "Streamer: " + playerLabel(target));
+            lore.add(ChatColor.GRAY + "Profile: " + ChatColor.WHITE + ProfileManager.getProfileFor(target.platform, target.channel));
             if (!online) lore.add(ChatColor.RED + "Events are ignored while they're offline.");
             lore.add("");
             lore.add(ChatColor.YELLOW + "Click to choose an event");
@@ -314,21 +396,22 @@ public class Menus implements Listener {
     }
 
     public static void openTestEvents(Player p, Platforms platform, String channel) {
-        FileConfiguration config = null;
+        boolean running;
         if (platform == Platforms.TIKTOK) {
             TikTokClient tiktok = ChatPointsTTV.getTikTok();
-            if (tiktok != null && tiktok.isStarted()) config = tiktok.getConfig();
+            running = tiktok != null && tiktok.isStarted();
         } else {
             TwitchClient twitch = ChatPointsTTV.getTwitch();
-            if (twitch != null && twitch.isStarted()) config = twitch.getConfig();
+            running = twitch != null && twitch.isStarted();
         }
 
-        if (config == null) {
+        if (!running) {
             p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "The " + platform.getName() + " module isn't running.");
             openTestStreamers(p);
             return;
         }
 
+        FileConfiguration config = ProfileManager.getConfigFor(platform, channel); // The events of the profile this streamer is using
         MenuHolder h = create(MenuType.TEST_EVENTS, 54, "Test: " + channel);
         int slot = 0;
 
@@ -367,7 +450,7 @@ public class Menus implements Listener {
 
         if (slot == 0) {
             set(h, 22, item(Material.BARRIER, ChatColor.RED + "No events for this streamer",
-                ChatColor.GRAY + "Profile: " + ChatColor.WHITE + ProfileManager.getActive()), null);
+                ChatColor.GRAY + "Profile: " + ChatColor.WHITE + ProfileManager.getProfileFor(platform, channel)), null);
         }
 
         set(h, 49, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openTestStreamers(p));

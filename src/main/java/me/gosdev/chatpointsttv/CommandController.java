@@ -2,6 +2,7 @@ package me.gosdev.chatpointsttv;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.List;
 
 import org.bukkit.Bukkit;
@@ -27,7 +28,7 @@ public class CommandController implements TabExecutor {
         ChatColor.LIGHT_PURPLE + "/cpttv status: " + ChatColor.RESET + "Displays information about the plugin.\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv reload: " + ChatColor.RESET + "Restarts the plugin along with all modules and reloads configuration files.\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv menu: " + ChatColor.RESET + "Opens the in-game menu (profiles, events on/off, reload, event tests).\n" +
-        ChatColor.LIGHT_PURPLE + "/cpttv profile [name|create <name>]: " + ChatColor.RESET + "Lists, activates or creates event profiles.\n" +
+        ChatColor.LIGHT_PURPLE + "/cpttv profile [name|reset|create] [streamer]: " + ChatColor.RESET + "Lists, assigns or creates event profiles (each streamer can use a different one).\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv set <player> <permission> [true|false|unset]: " + ChatColor.RESET + "Sets a ChatPointsTTV permission.\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv help: " + ChatColor.RESET + "Displays this help message.").create()[0];
 
@@ -80,12 +81,23 @@ public class CommandController implements TabExecutor {
 
     private void profile(CommandSender sender, String[] args) {
         if (args.length == 1 || args[1].equalsIgnoreCase("list")) {
-            String active = ProfileManager.getActive();
+            String defaultProfile = ProfileManager.getDefaultProfile();
             sender.sendMessage(ChatPointsTTV.msgPrefix + "Event profiles:");
             for (String name : ProfileManager.list()) {
-                sender.sendMessage(name.equals(active) ? ChatColor.GREEN + "  > " + name + " (active)" : ChatColor.GRAY + "    " + name);
+                sender.sendMessage(name.equals(defaultProfile) ? ChatColor.GREEN + "  > " + name + " (default)" : ChatColor.GRAY + "    " + name);
             }
-            sender.sendMessage(ChatColor.GRAY + "Use /cpttv profile <name> to activate one, or /cpttv profile create <name> to create a new one.");
+
+            Map<String, List<ProfileManager.LinkedChannel>> streamers = ProfileManager.getStreamers();
+            if (!streamers.isEmpty()) {
+                sender.sendMessage(ChatPointsTTV.msgPrefix + "Streamers:");
+                for (List<ProfileManager.LinkedChannel> channels : streamers.values()) {
+                    String player = channels.get(0).player;
+                    sender.sendMessage(ChatColor.GRAY + "  " + player + ": " + ChatColor.WHITE + ProfileManager.getProfileOfPlayer(player) + ChatColor.GRAY + (ProfileManager.hasOwnProfile(player) ? " (own)" : " (default)"));
+                }
+            }
+            sender.sendMessage(ChatColor.GRAY + "/cpttv profile <name> [all|streamer]  -  use a profile (default, everyone or one streamer)");
+            sender.sendMessage(ChatColor.GRAY + "/cpttv profile reset <streamer>  -  make a streamer follow the default profile");
+            sender.sendMessage(ChatColor.GRAY + "/cpttv profile create <name>  -  create a profile from the default one");
             return;
         }
 
@@ -96,7 +108,7 @@ public class CommandController implements TabExecutor {
             }
             String name = args[2];
             if (!ProfileManager.isValidName(name) || ProfileManager.isReservedName(name)) {
-                sender.sendMessage(ChatColor.RED + "Invalid name. Use 1-32 letters, numbers, - or _ (\"default\", \"create\" and \"list\" are reserved).");
+                sender.sendMessage(ChatColor.RED + "Invalid name. Use 1-32 letters, numbers, - or _ (\"default\", \"create\", \"list\", \"reset\" and \"all\" are reserved).");
                 return;
             }
             if (ProfileManager.exists(name)) {
@@ -105,7 +117,7 @@ public class CommandController implements TabExecutor {
             }
             try {
                 ProfileManager.create(name);
-                sender.sendMessage(ChatPointsTTV.msgPrefix + "Profile " + ChatColor.GREEN + name + ChatColor.WHITE + " created as a copy of the default one. Edit the files in plugins/ChatPointsTTV/" + ProfileManager.FOLDER + "/" + name + "/ and activate it with /cpttv profile " + name + ".");
+                sender.sendMessage(ChatPointsTTV.msgPrefix + "Profile " + ChatColor.GREEN + name + ChatColor.WHITE + " created as a copy of the default one. Edit the files in plugins/ChatPointsTTV/" + ProfileManager.FOLDER + "/" + name + "/ and use it with /cpttv profile " + name + " <streamer>.");
             } catch (IOException e) {
                 sender.sendMessage(ChatColor.RED + "Couldn't create the profile: " + e.getMessage());
                 e.printStackTrace();
@@ -113,7 +125,35 @@ public class CommandController implements TabExecutor {
             return;
         }
 
-        ProfileManager.switchTo(sender, args[1]);
+        if (args[1].equalsIgnoreCase("reset")) {
+            if (args.length != 3) {
+                sender.sendMessage(ChatColor.RED + "Usage: /cpttv profile reset <streamer>");
+                return;
+            }
+            String player = ProfileManager.resolveStreamer(args[2]);
+            if (player == null) {
+                sender.sendMessage(ChatColor.RED + "Streamer \"" + args[2] + "\" not found. Use a linked channel or the streamer's player name.");
+                return;
+            }
+            ProfileManager.setStreamerProfile(sender, player, null);
+            return;
+        }
+
+        if (args.length == 2) { // Default profile
+            ProfileManager.setDefaultProfile(sender, args[1], false);
+            return;
+        }
+        if (args[2].equalsIgnoreCase("all")) { // Everyone
+            ProfileManager.setDefaultProfile(sender, args[1], true);
+            return;
+        }
+
+        String player = ProfileManager.resolveStreamer(args[2]);
+        if (player == null) {
+            sender.sendMessage(ChatColor.RED + "Streamer \"" + args[2] + "\" not found. Use a linked channel or the streamer's player name.");
+            return;
+        }
+        ProfileManager.setStreamerProfile(sender, player, args[1]);
     }
 
     private void help(CommandSender p) {
@@ -141,7 +181,7 @@ public class CommandController implements TabExecutor {
 
         msg.addExtra(ChatColor.LIGHT_PURPLE + "Plugin Version: " + ChatColor.WHITE + ChatPointsTTV.getPlugin().getDescription().getVersion());
         if (!VersionCheck.runningLatest) msg.addExtra(updButton);
-        msg.addExtra(ChatColor.LIGHT_PURPLE + "\nActive Profile: " + ChatColor.WHITE + ProfileManager.getActive() + (ProfileManager.eventsEnabled ? "" : ChatColor.RED + " (events OFF)"));
+        msg.addExtra(ChatColor.LIGHT_PURPLE + "\nDefault Profile: " + ChatColor.WHITE + ProfileManager.getDefaultProfile() + (ProfileManager.eventsEnabled ? "" : ChatColor.RED + " (events OFF)"));
 
         TextComponent twitchStatus = new TextComponent(ChatColor.LIGHT_PURPLE + "\n\nTwitch Module: " + ChatColor.RESET);
         if (ChatPointsTTV.getTwitch().isStarted()) {
@@ -265,9 +305,18 @@ public class CommandController implements TabExecutor {
             available.add("profile");
         }
 
-        if (args[0].equalsIgnoreCase("profile") && args.length == 2) {
-            available.add("create");
-            available.addAll(ProfileManager.list());
+        if (args[0].equalsIgnoreCase("profile")) {
+            if (args.length == 2) {
+                available.add("create");
+                available.add("reset");
+                available.add("list");
+                available.addAll(ProfileManager.list());
+            } else if (args.length == 3 && !args[1].equalsIgnoreCase("create")) {
+                if (!args[1].equalsIgnoreCase("reset")) available.add("all");
+                for (List<ProfileManager.LinkedChannel> channels : ProfileManager.getStreamers().values()) {
+                    available.add(channels.get(0).player);
+                }
+            }
         }
 
         if (args[0].equalsIgnoreCase("set")) {

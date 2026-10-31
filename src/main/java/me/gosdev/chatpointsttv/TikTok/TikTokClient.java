@@ -54,7 +54,6 @@ public class TikTokClient {
     private final ConcurrentHashMap<String, LiveClient> clients = new ConcurrentHashMap<>();
 
     private TikTokEvents eventHandler;
-    private volatile FileConfiguration tiktokConfig;
     private List<String> chatBlacklist;
 
     public Boolean shouldMobsGlow;
@@ -74,34 +73,16 @@ public class TikTokClient {
         return reloading.get();
     }
     public FileConfiguration getConfig() {
-        return tiktokConfig;
+        return ProfileManager.getConfig(Platforms.TIKTOK, ProfileManager.getDefaultProfile()); // The default profile; each streamer's own is ProfileManager.getConfigFor
     }
     public TikTokEvents getEventHandler() {
         return eventHandler;
     }
 
-    /** Reads tiktok.yml from the active profile. */
-    private void loadConfig() {
-        tiktokConfig = ProfileManager.load("tiktok.yml");
-        chatBlacklist = tiktokConfig.getStringList("CHAT_BLACKLIST");
-
-        // Configuration overrides
-        shouldMobsGlow = tiktokConfig.getBoolean("MOB_GLOW", ChatPointsTTV.shouldMobsGlow);
-        nameSpawnedMobs = tiktokConfig.getBoolean("DISPLAY_NAME_ON_MOB", ChatPointsTTV.nameSpawnedMobs);
-        alertMode = AlertMode.valueOf(tiktokConfig.getString("INGAME_ALERTS", ChatPointsTTV.alertMode.toString()).toUpperCase());
-    }
-
-    /** Applies the (newly selected) profile without disconnecting from any LIVE. */
-    public void reloadProfile() {
-        CPTTV_EventHandler.clearActions(Platforms.TIKTOK); // Make sure actions will be parsed again
-        loadConfig();
-    }
-
-    /** EulerStream API key from the active profile, or from the default profile if the active one has none. */
+    /** EulerStream API key (a client-wide setting, read from the default profile). */
     private String getApiKey() {
-        if (tiktokConfig.isString("EULERSTREAM_API_KEY")) return tiktokConfig.getString("EULERSTREAM_API_KEY");
-        FileConfiguration defaultConfig = ProfileManager.loadDefault("tiktok.yml");
-        return defaultConfig.isString("EULERSTREAM_API_KEY") ? defaultConfig.getString("EULERSTREAM_API_KEY") : null;
+        FileConfiguration config = ProfileManager.getConfig(Platforms.TIKTOK, ProfileManager.getDefaultProfile());
+        return config.isString("EULERSTREAM_API_KEY") ? config.getString("EULERSTREAM_API_KEY") : null;
     }
 
     public TikTokClient(CommandSender p) {
@@ -111,9 +92,8 @@ public class TikTokClient {
             chatBlacklist = new ArrayList<>();
             listenedProfiles = new ArrayList<>();
 
+            ProfileManager.clearCache(Platforms.TIKTOK); // Make sure the files are read again
             CPTTV_EventHandler.clearActions(Platforms.TIKTOK); // Make sure actions will be parsed again
-
-            loadConfig();
             eventHandler = new TikTokEvents();
 
 
@@ -153,29 +133,29 @@ public class TikTokClient {
             p.sendMessage(ChatPointsTTV.msgPrefix + "Linking to @" + username + "'s LIVE");
 
             LiveClientBuilder builder = TikTokLive.newClient(username);
-            if (CPTTV_EventHandler.getActions(tiktokConfig, TikTokEventType.LIKE) != null) {
+            { // Every event is handled; each streamer's profile decides what happens
                 builder.onLike((liveClient, event) -> {
                     eventHandler.onLike(event, clients.get(username).getRoomInfo().getHostName());
                 });
             }
-            if (CPTTV_EventHandler.getActions(tiktokConfig, TikTokEventType.GIFT) != null) {
+            { // Every event is handled; each streamer's profile decides what happens
                 builder.onGiftCombo((liveClient, event) -> {
                     if (event.getComboState().equals(GiftComboStateType.Finished)) eventHandler.onGift(event, clients.get(username).getRoomInfo().getHostName()); // Only handle Finished Combos
                 });
             }
-            if (CPTTV_EventHandler.getActions(tiktokConfig, TikTokEventType.FOLLOW) != null) {
+            { // Every event is handled; each streamer's profile decides what happens
                 builder.onFollow((liveClient, event) -> {
                     eventHandler.onFollow(event, clients.get(username).getRoomInfo().getHostName());
                 });
             }
-            if (CPTTV_EventHandler.getActions(tiktokConfig, TikTokEventType.SHARE) != null) {
+            { // Every event is handled; each streamer's profile decides what happens
                 builder.onShare((liveClient, event) -> {
                     eventHandler.onShare(event, clients.get(username).getRoomInfo().getHostName());
                 });
             }
             if (plugin.config.getBoolean("SHOW_CHAT")) {
                 builder.onComment((liveClient, event) -> {
-                    if (!chatBlacklist.contains(event.getUser().getName())) {
+                    if (!ProfileManager.getConfigFor(Platforms.TIKTOK, username).getStringList("CHAT_BLACKLIST").contains(event.getUser().getName())) {
                         BaseComponent[] components = new BaseComponent[] {
                             new ComponentBuilder(ChatColor.DARK_PURPLE + event.getUser().getProfileName() + ": ").create()[0],
                             new ComponentBuilder(event.getText()).create()[0]
@@ -267,7 +247,6 @@ public class TikTokClient {
             clearClients();
 
             chatBlacklist = new ArrayList<>();
-            tiktokConfig = null;
             
             started = false;
             accountConnected = false;

@@ -101,8 +101,8 @@ public class ChatPointsTTV extends JavaPlugin {
         if (tiktok == null || !tiktok.isStarted()) tiktok = new TikTokClient(p);
     }
 
-    /** Restarts only the Twitch module (used when the active profile changes). */
-    public static void reloadTwitch(CommandSender sender) {
+    /** Restarts only the Twitch module. The given change runs once Twitch has stopped and before it starts again. */
+    public static void reloadTwitch(CommandSender sender, Runnable afterStop) {
         if (twitch == null || !twitch.isStarted()) return;
         if (!twitch.reloading.compareAndSet(false, true)) return;
 
@@ -112,6 +112,7 @@ public class ChatPointsTTV extends JavaPlugin {
                 twitch.stopThread.join();
             } catch (InterruptedException ex) {
             }
+            if (afterStop != null) afterStop.run();
             enableTwitch(sender);
         });
     }
@@ -140,6 +141,7 @@ public class ChatPointsTTV extends JavaPlugin {
         accounts = new AccountsManager();
         PluginManager pm = Bukkit.getServer().getPluginManager();
         ProfileManager.loadState();
+        ProfileManager.clearCache();
 
         if (metrics == null) metrics = new Metrics(this, 22873);
 

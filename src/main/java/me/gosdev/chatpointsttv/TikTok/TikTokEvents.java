@@ -8,7 +8,11 @@ import io.github.jwdeveloper.tiktok.data.events.gift.TikTokGiftComboEvent;
 import io.github.jwdeveloper.tiktok.data.events.social.TikTokFollowEvent;
 import io.github.jwdeveloper.tiktok.data.events.social.TikTokLikeEvent;
 import io.github.jwdeveloper.tiktok.data.events.social.TikTokShareEvent;
+import java.util.ArrayList;
+import java.util.List;
+
 import me.gosdev.chatpointsttv.ChatPointsTTV;
+import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import me.gosdev.chatpointsttv.Events.CPTTV_EventHandler;
 import me.gosdev.chatpointsttv.Events.Event;
 import me.gosdev.chatpointsttv.Platforms;
@@ -29,7 +33,7 @@ public class TikTokEvents {
     }
 
     public void onLikeComboFinish(Combo combo) {
-        for (Event reward : CPTTV_EventHandler.getActions(ChatPointsTTV.getTikTok().getConfig(), TikTokEventType.LIKE)) {
+        for (Event reward : eventsFor(combo.getHostName(), TikTokEventType.LIKE)) {
             if (!reward.getTargetChannel().equals(CPTTV_EventHandler.EVERYONE) && !reward.getTargetChannel().equals(combo.getHostName())) continue;
             try {
                 if (combo.getCount() >= Integer.parseInt(reward.getEvent())) {
@@ -45,7 +49,7 @@ public class TikTokEvents {
     }
 
     public void onGift(TikTokGiftComboEvent event, String hostName) {
-        for (Event reward : CPTTV_EventHandler.getActions(ChatPointsTTV.getTikTok().getConfig(), TikTokEventType.GIFT)) {
+        for (Event reward : eventsFor(hostName, TikTokEventType.GIFT)) {
             if (!reward.getTargetChannel().equals(CPTTV_EventHandler.EVERYONE) && !reward.getTargetChannel().equals(hostName)) continue;
 
             if (event.getGift().getName().equalsIgnoreCase(reward.getEvent()) || reward.getEvent().equalsIgnoreCase("any")) {
@@ -63,7 +67,7 @@ public class TikTokEvents {
             FollowerLog.addFollower(Platforms.TIKTOK, hostId, event.getUser().getId().toString());
         }
 
-        for (Event reward : CPTTV_EventHandler.getActions(ChatPointsTTV.getTikTok().getConfig(), TikTokEventType.FOLLOW)) {
+        for (Event reward : eventsFor(hostName, TikTokEventType.FOLLOW)) {
             if (!reward.getTargetChannel().equals(CPTTV_EventHandler.EVERYONE) && !reward.getTargetChannel().equals(hostName)) continue;
 
             CPTTV_EventHandler.onEvent(Platforms.TIKTOK, TikTokEventType.FOLLOW, reward, event.getUser().getProfileName(), hostName, Optional.empty(), Optional.empty());
@@ -72,11 +76,17 @@ public class TikTokEvents {
     }
 
     public void onShare(TikTokShareEvent event, String hostName) {
-        for (Event reward : CPTTV_EventHandler.getActions(ChatPointsTTV.getTikTok().getConfig(), TikTokEventType.SHARE)) {
+        for (Event reward : eventsFor(hostName, TikTokEventType.SHARE)) {
             if (!reward.getTargetChannel().equals(CPTTV_EventHandler.EVERYONE) && !reward.getTargetChannel().equals(hostName)) continue;
 
             CPTTV_EventHandler.onEvent(Platforms.TIKTOK, TikTokEventType.SHARE, reward, event.getUser().getProfileName(), hostName, Optional.empty(), Optional.empty());
             return;
         }
+    }
+
+    /** Events configured in the profile that the streamer of this channel is using. */
+    private static List<Event> eventsFor(String hostName, TikTokEventType type) {
+        List<Event> events = CPTTV_EventHandler.getActions(ProfileManager.getConfigFor(Platforms.TIKTOK, hostName), type);
+        return events != null ? events : new ArrayList<>();
     }
 }

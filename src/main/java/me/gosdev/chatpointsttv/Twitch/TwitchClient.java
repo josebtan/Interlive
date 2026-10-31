@@ -130,7 +130,8 @@ public class TwitchClient {
             try {
                 CPTTV_EventHandler.clearActions(Platforms.TWITCH); // Make sure actions will be parsed again
 
-                twitchConfig = ProfileManager.load("twitch.yml"); // From the active profile
+                ProfileManager.clearCache(Platforms.TWITCH); // Make sure the files are read again
+                twitchConfig = ProfileManager.getConfig(Platforms.TWITCH, ProfileManager.getDefaultProfile()); // Client-wide settings come from the default profile
 
                 accountsFile = new File(ChatPointsTTV.getPlugin().getDataFolder(), "accounts");
                 accountsConfig = YamlConfiguration.loadConfiguration(accountsFile);
@@ -211,7 +212,7 @@ public class TwitchClient {
 
             p.sendMessage(ChatPointsTTV.msgPrefix + "Logged in successfully!");
 
-            if (twitchConfig.getBoolean("FOLLOW_SPAM_PROTECTION", true)) {
+            if (ProfileManager.getConfigFor(Platforms.TWITCH, credential.getUserName()).getBoolean("FOLLOW_SPAM_PROTECTION", true)) {
                 List<String> followerIDs = new ArrayList<>();
                 String cursor = null;
                 while (true) { 
@@ -260,28 +261,28 @@ public class TwitchClient {
                 if (channel.getChannelUsername().equalsIgnoreCase(e.getChannel().getName())) channel.updateStatus(false);
             }
         });            
-        if (CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.CHANNEL_POINTS) != null) {
+        { // Every event type is handled; each streamer's profile decides what happens
             eventManager.onEvent(CustomRewardRedemptionAddEvent.class, (CustomRewardRedemptionAddEvent e) -> {
                 eventHandler.onChannelPointsRedemption(e);
             });
         }
-        if (CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.FOLLOW) != null) {
+        { // Every event type is handled; each streamer's profile decides what happens
             eventManager.onEvent(ChannelFollowEvent.class, (ChannelFollowEvent e) -> {
                 eventHandler.onFollow(e);
             });
         }
-        if (CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.CHEER) != null) {
+        { // Every event type is handled; each streamer's profile decides what happens
             eventManager.onEvent(ChannelChatMessageEvent.class, (ChannelChatMessageEvent e) -> {
                 eventHandler.onCheer(e);
             }); 
         }
-        if (CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.SUB) != null || CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.GIFT) != null) {
+        {
             eventManager.onEvent(ChannelChatNotificationEvent.class, (ChannelChatNotificationEvent e) -> {
                     if (e.getNoticeType() == NoticeType.SUB || e.getNoticeType() == NoticeType.RESUB) eventHandler.onSub(e);
                     else if (e.getNoticeType() == NoticeType.COMMUNITY_SUB_GIFT) eventHandler.onSubGift(e);
             });
         }
-        if (CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.RAID) != null) {
+        {
             eventManager.onEvent(ChannelRaidEvent.class, (ChannelRaidEvent e) -> {
                     eventHandler.onRaid(e);
             }); 
@@ -289,7 +290,7 @@ public class TwitchClient {
         if (ChatPointsTTV.getPlugin().getConfig().getBoolean("SHOW_CHAT")) {
             eventManager.onEvent(ChannelMessageEvent.class, event -> {
                 if (ignoreOfflineStreamers && !getListenedChannels().get(event.getChannel().getName().toLowerCase()).isLive()) return;
-                if (!chatBlacklist.contains(event.getUser().getName())) {
+                if (!ProfileManager.getConfigFor(Platforms.TWITCH, event.getChannel().getName()).getStringList("CHAT_BLACKLIST").contains(event.getUser().getName())) {
                     ChatColor mcColor;
                     try {
                         mcColor = ColorUtils.getClosestChatColor(new Color(ColorUtils.hexToRgb(event.getMessageEvent().getUserChatColor().get())));
@@ -318,26 +319,27 @@ public class TwitchClient {
     
     private void subscribeToEvents(OAuth2Credential credential) {
         String channel_id = credential.getUserId();
+        FileConfiguration config = ProfileManager.getConfigFor(Platforms.TWITCH, credential.getUserName()); // The profile this streamer is using
         ArrayList<EventSubSubscription> subs = new ArrayList<>();
 
-        if (CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.CHANNEL_POINTS) != null) {
+        if (CPTTV_EventHandler.getActions(config, TwitchEventType.CHANNEL_POINTS) != null) {
             toggleChannelPointRewards(credential, true);
             subs.add(SubscriptionTypes.CHANNEL_POINTS_CUSTOM_REWARD_REDEMPTION_ADD.prepareSubscription(b -> b.broadcasterUserId(channel_id).build(), null));
         }
 
-        if (CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.FOLLOW) != null) {
+        if (CPTTV_EventHandler.getActions(config, TwitchEventType.FOLLOW) != null) {
             subs.add(SubscriptionTypes.CHANNEL_FOLLOW_V2.prepareSubscription(b -> b.moderatorUserId(channel_id).broadcasterUserId(channel_id).build(), null));
         }
 
-        if (CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.CHEER) != null) {
+        if (CPTTV_EventHandler.getActions(config, TwitchEventType.CHEER) != null) {
             subs.add(SubscriptionTypes.CHANNEL_CHAT_MESSAGE.prepareSubscription(b -> b.userId(channel_id).broadcasterUserId(channel_id).build(), null));
         }
 
-        if (CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.SUB) != null || CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.GIFT) != null) {
+        if (CPTTV_EventHandler.getActions(config, TwitchEventType.SUB) != null || CPTTV_EventHandler.getActions(config, TwitchEventType.GIFT) != null) {
             subs.add(SubscriptionTypes.CHANNEL_CHAT_NOTIFICATION.prepareSubscription(b -> b.userId(channel_id).broadcasterUserId(channel_id).build(), null));
         }
 
-        if (CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.RAID) != null) {
+        if (CPTTV_EventHandler.getActions(config, TwitchEventType.RAID) != null) {
             subs.add(SubscriptionTypes.CHANNEL_RAID.prepareSubscription(b -> b.toBroadcasterUserId(channel_id).build(), null));
         }
 
@@ -401,8 +403,9 @@ public class TwitchClient {
     }
 
     public void toggleChannelPointRewards(OAuth2Credential account, Boolean state) {
-        if (!twitchConfig.getBoolean("MANAGE_CHANNEL_POINT_REWARDS", true)) return;
-        ArrayList<Event> actions = CPTTV_EventHandler.getActions(twitchConfig, TwitchEventType.CHANNEL_POINTS);
+        FileConfiguration config = ProfileManager.getConfigFor(Platforms.TWITCH, account.getUserName()); // The profile this streamer is using
+        if (!config.getBoolean("MANAGE_CHANNEL_POINT_REWARDS", true)) return;
+        ArrayList<Event> actions = CPTTV_EventHandler.getActions(config, TwitchEventType.CHANNEL_POINTS);
         ArrayList<String> configRewardNames = new ArrayList<>();
 
         if (actions != null) {

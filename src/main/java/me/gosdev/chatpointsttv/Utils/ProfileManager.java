@@ -5,7 +5,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 import org.bukkit.command.CommandSender;
@@ -13,15 +17,18 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import me.gosdev.chatpointsttv.ChatPointsTTV;
-import me.gosdev.chatpointsttv.TikTok.TikTokClient;
+import me.gosdev.chatpointsttv.Platforms;
 import me.gosdev.chatpointsttv.Twitch.TwitchClient;
 import net.md_5.bungee.api.ChatColor;
 
 /**
- * Event profiles: several sets of event configurations (e.g. survival, a minigame...) that can be switched on the fly.
+ * Event profiles: several sets of event configurations (e.g. survival, a minigame...).
+ * The list of profiles is shared by every streamer, but each streamer can have a different one active.
+ *
  * The "default" profile is made of the tiktok.yml and twitch.yml files in the plugin folder.
  * Any other profile lives in profiles/&lt;name&gt;/ with its own tiktok.yml and twitch.yml.
- * The active profile (and whether events are enabled) is saved in the "accounts" file.
+ * The default profile is used by every streamer that has not chosen their own.
+ * Which profile each streamer uses (and whether events are enabled) is saved in the "accounts" file.
  */
 public class ProfileManager {
     public static final String DEFAULT = "default";
@@ -29,9 +36,29 @@ public class ProfileManager {
     public static final String[] FILES = {"tiktok.yml", "twitch.yml"};
 
     private static final Pattern VALID_NAME = Pattern.compile("[A-Za-z0-9_-]{1,32}");
+    private static final String[] RESERVED = {DEFAULT, "create", "list", "reset", "all"};
 
     /** Master switch: when false, every event is ignored (connections and chat stay up). */
     public static volatile boolean eventsEnabled = true;
+
+    private static final Map<String, FileConfiguration> cache = new ConcurrentHashMap<>();
+
+    /** A linked channel and the Minecraft player that is its streamer. */
+    public static class LinkedChannel {
+        public final Platforms platform;
+        public final String channel;
+        public final String player;
+
+        private LinkedChannel(Platforms platform, String channel, String player) {
+            this.platform = platform;
+            this.channel = channel;
+            this.player = player;
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    //  State
+    // ------------------------------------------------------------------------------------------
 
     public static void loadState() {
         eventsEnabled = ChatPointsTTV.getAccountsManager().getStateBoolean("events", true);
@@ -46,12 +73,19 @@ public class ProfileManager {
         return ChatPointsTTV.getPlugin().getDataFolder();
     }
 
+    // ------------------------------------------------------------------------------------------
+    //  Profiles
+    // ------------------------------------------------------------------------------------------
+
     public static boolean isValidName(String name) {
         return name != null && VALID_NAME.matcher(name).matches();
     }
 
     public static boolean isReservedName(String name) {
-        return name.equalsIgnoreCase(DEFAULT) || name.equalsIgnoreCase("create") || name.equalsIgnoreCase("list");
+        for (String reserved : RESERVED) {
+            if (reserved.equalsIgnoreCase(name)) return true;
+        }
+        return false;
     }
 
     public static boolean exists(String name) {
@@ -76,13 +110,53 @@ public class ProfileManager {
         return profiles;
     }
 
-    public static String getActive() {
+    /** The profile name as it is written on disk (case-insensitive lookup), or null if it doesn't exist. */
+    public static String resolve(String name) {
+        for (String profile : list()) {
+            if (profile.equalsIgnoreCase(name)) return profile;
+        }
+        return null;
+    }
+
+    /** Profile used by every streamer that hasn't chosen their own. */
+    public static String getDefaultProfile() {
         String name = ChatPointsTTV.getAccountsManager().getState("profile", DEFAULT);
-        if (!exists(name)) {
-            ChatPointsTTV.log.warning("ChatPointsTTV: The active profile \"" + name + "\" doesn't exist. Using the default profile.");
+        String resolved = resolve(name);
+        if (resolved == null) {
+            ChatPointsTTV.log.warning("ChatPointsTTV: The default profile \"" + name + "\" doesn't exist. Using the \"" + DEFAULT + "\" profile.");
             return DEFAULT;
         }
-        return name.equalsIgnoreCase(DEFAULT) ? DEFAULT : name;
+        return resolved;
+    }
+
+    private static String playerKey(String player) {
+        return player.toLowerCase().replace('.', '_');
+    }
+
+    public static boolean hasOwnProfile(String player) {
+        String own = ChatPointsTTV.getAccountsManager().getStreamerProfile(playerKey(player));
+        return own != null && resolve(own) != null;
+    }
+
+    /** Profile in use by a streamer (identified by their Minecraft player name). */
+    public static String getProfileOfPlayer(String player) {
+        String own = ChatPointsTTV.getAccountsManager().getStreamerProfile(playerKey(player));
+        String resolved = own == null ? null : resolve(own);
+        return resolved != null ? resolved : getDefaultProfile();
+    }
+
+    /** Profile in use by the streamer of a channel. */
+    public static String getProfileFor(Platforms platform, String channel) {
+        String player = StreamerUtils.getMinecraftName(platform, channel);
+        return player == null ? getDefaultProfile() : getProfileOfPlayer(player);
+    }
+
+    // ------------------------------------------------------------------------------------------
+    //  Configuration files
+    // ------------------------------------------------------------------------------------------
+
+    public static String fileName(Platforms platform) {
+        return platform == Platforms.TIKTOK ? "tiktok.yml" : "twitch.yml";
     }
 
     public static File getFile(String profile, String fileName) {
@@ -90,26 +164,35 @@ public class ProfileManager {
         return new File(new File(new File(dataFolder(), FOLDER), profile), fileName);
     }
 
-    /** Loads a configuration file (tiktok.yml / twitch.yml) from the active profile. */
-    public static FileConfiguration load(String fileName) {
-        String active = getActive();
-        File file = getFile(active, fileName);
+    /** Configuration of a platform for a given profile. */
+    public static FileConfiguration getConfig(Platforms platform, String profile) {
+        return cache.computeIfAbsent(platform.name() + ":" + profile, k -> {
+            String fileName = fileName(platform);
+            File file = getFile(profile, fileName);
 
-        if (active.equals(DEFAULT) && !file.exists()) {
-            ChatPointsTTV.getPlugin().saveResource(fileName, false);
-        }
-        if (!file.exists()) {
-            ChatPointsTTV.log.warning("ChatPointsTTV: Profile \"" + active + "\" has no " + fileName + ". No events will be handled for that platform until you add it.");
-            return new YamlConfiguration();
-        }
-        return YamlConfiguration.loadConfiguration(file);
+            if (profile.equalsIgnoreCase(DEFAULT) && !file.exists()) {
+                ChatPointsTTV.getPlugin().saveResource(fileName, false);
+            }
+            if (!file.exists()) {
+                ChatPointsTTV.log.warning("ChatPointsTTV: Profile \"" + profile + "\" has no " + fileName + ". No events will be handled for that platform while it is in use.");
+                return new YamlConfiguration();
+            }
+            return YamlConfiguration.loadConfiguration(file);
+        });
     }
 
-    /** Loads a configuration file from the default profile (used for settings every profile can share, like API keys). */
-    public static FileConfiguration loadDefault(String fileName) {
-        File file = getFile(DEFAULT, fileName);
-        if (!file.exists()) return new YamlConfiguration();
-        return YamlConfiguration.loadConfiguration(file);
+    /** Configuration of a platform for the streamer of a channel (the one from their profile). */
+    public static FileConfiguration getConfigFor(Platforms platform, String channel) {
+        return getConfig(platform, getProfileFor(platform, channel));
+    }
+
+    /** Forgets the loaded files so they are read again from disk. */
+    public static void clearCache() {
+        cache.clear();
+    }
+
+    public static void clearCache(Platforms platform) {
+        cache.keySet().removeIf(key -> key.startsWith(platform.name() + ":"));
     }
 
     /** Creates a new profile as a copy of the default one. */
@@ -124,32 +207,123 @@ public class ProfileManager {
         }
     }
 
-    /** Makes a profile the active one and applies it without restarting the whole plugin. */
-    public static void switchTo(CommandSender sender, String name) {
-        String target = null;
-        for (String profile : list()) {
-            if (profile.equalsIgnoreCase(name)) target = profile;
+    // ------------------------------------------------------------------------------------------
+    //  Streamers
+    // ------------------------------------------------------------------------------------------
+
+    /** Every linked channel (TikTok accounts and connected Twitch channels) with its streamer. */
+    public static List<LinkedChannel> getLinkedChannels() {
+        List<LinkedChannel> channels = new ArrayList<>();
+
+        for (String user : ChatPointsTTV.getAccountsManager().getAccounts(Platforms.TIKTOK)) {
+            if (user.isBlank()) continue;
+            channels.add(new LinkedChannel(Platforms.TIKTOK, user, StreamerUtils.getMinecraftName(Platforms.TIKTOK, user)));
         }
-        if (target == null) {
+
+        TwitchClient twitch = ChatPointsTTV.getTwitch();
+        if (twitch != null && twitch.isStarted()) {
+            for (String channel : twitch.getListenedChannels().keySet()) {
+                channels.add(new LinkedChannel(Platforms.TWITCH, channel, StreamerUtils.getMinecraftName(Platforms.TWITCH, channel)));
+            }
+        }
+        return channels;
+    }
+
+    /** Linked channels grouped by streamer (Minecraft player). The key is the lowercase player name. */
+    public static Map<String, List<LinkedChannel>> getStreamers() {
+        Map<String, List<LinkedChannel>> streamers = new LinkedHashMap<>();
+        for (LinkedChannel channel : getLinkedChannels()) {
+            streamers.computeIfAbsent(channel.player.toLowerCase(), k -> new ArrayList<>()).add(channel);
+        }
+        return streamers;
+    }
+
+    /** Finds a streamer by their player name or by the name of one of their channels. Returns the player name, or null. */
+    public static String resolveStreamer(String name) {
+        for (LinkedChannel channel : getLinkedChannels()) {
+            if (channel.player.equalsIgnoreCase(name) || channel.channel.equalsIgnoreCase(name)) return channel.player;
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------------------------------
+    //  Changing profiles
+    // ------------------------------------------------------------------------------------------
+
+    /**
+     * Sets the profile used by every streamer without their own.
+     * With clearOverrides, the individual choices are removed too, so everyone ends up on this profile.
+     */
+    public static void setDefaultProfile(CommandSender sender, String name, boolean clearOverrides) {
+        String profile = resolve(name);
+        if (profile == null) {
             sender.sendMessage(ChatColor.RED + "Profile \"" + name + "\" doesn't exist. Use /cpttv profile to see the available ones.");
             return;
         }
-
-        if (target.equals(getActive())) {
-            sender.sendMessage(ChatPointsTTV.msgPrefix + "Profile \"" + target + "\" is already active.");
+        if (profile.equals(getDefaultProfile()) && !clearOverrides) {
+            sender.sendMessage(ChatPointsTTV.msgPrefix + "\"" + profile + "\" is already the default profile.");
             return;
         }
 
-        ChatPointsTTV.getAccountsManager().setState("profile", target);
+        Predicate<String> affected = player -> clearOverrides || !hasOwnProfile(player);
+        Runnable change = () -> {
+            ChatPointsTTV.getAccountsManager().setState("profile", profile);
+            if (clearOverrides) ChatPointsTTV.getAccountsManager().clearStreamerProfiles();
+        };
+        String message = clearOverrides
+            ? "Every streamer now uses the profile " + ChatColor.GREEN + profile + ChatColor.WHITE + "."
+            : "The default profile is now " + ChatColor.GREEN + profile + ChatColor.WHITE + " (streamers with their own profile keep it).";
+        apply(sender, affected, change, message);
+    }
 
-        // TikTok reads its events whenever one happens, so reloading the configuration is enough
-        TikTokClient tiktok = ChatPointsTTV.getTikTok();
-        if (tiktok != null && tiktok.isStarted() && !tiktok.isReloading()) tiktok.reloadProfile();
+    /** Sets the profile of one streamer. A null profile makes them follow the default profile again. */
+    public static void setStreamerProfile(CommandSender sender, String player, String name) {
+        String profile = name == null ? null : resolve(name);
+        if (name != null && profile == null) {
+            sender.sendMessage(ChatColor.RED + "Profile \"" + name + "\" doesn't exist. Use /cpttv profile to see the available ones.");
+            return;
+        }
+        if (profile == null ? !hasOwnProfile(player) : (profile.equals(getProfileOfPlayer(player)) && hasOwnProfile(player))) {
+            sender.sendMessage(ChatPointsTTV.msgPrefix + player + " is already using that.");
+            return;
+        }
 
-        // Twitch subscribes to event types and manages rewards when it starts, so its module is restarted
+        Predicate<String> affected = other -> other.equalsIgnoreCase(player);
+        Runnable change = () -> ChatPointsTTV.getAccountsManager().setStreamerProfile(playerKey(player), profile);
+        String message = profile == null
+            ? player + " now follows the default profile " + ChatColor.GREEN + getDefaultProfile() + ChatColor.WHITE + "."
+            : player + " now uses the profile " + ChatColor.GREEN + profile + ChatColor.WHITE + ".";
+        apply(sender, affected, change, message);
+    }
+
+    /**
+     * Applies a profile change. TikTok reads the events of each streamer's profile as they happen, so nothing else is needed.
+     * Twitch subscribes to its event types and manages rewards when it starts, so if an affected streamer is connected
+     * the Twitch module is restarted around the change.
+     */
+    private static void apply(CommandSender sender, Predicate<String> affectedPlayer, Runnable change, String message) {
         TwitchClient twitch = ChatPointsTTV.getTwitch();
-        if (twitch != null && twitch.isStarted() && !twitch.reloading.get()) ChatPointsTTV.reloadTwitch(sender);
+        boolean twitchAffected = false;
 
-        sender.sendMessage(ChatPointsTTV.msgPrefix + "Profile " + ChatColor.GREEN + target + ChatColor.WHITE + " is now active.");
+        if (twitch != null && twitch.isStarted()) {
+            for (String channel : twitch.getListenedChannels().keySet()) {
+                String player = StreamerUtils.getMinecraftName(Platforms.TWITCH, channel);
+                if (player != null && affectedPlayer.test(player)) {
+                    twitchAffected = true;
+                    break;
+                }
+            }
+        }
+
+        if (twitchAffected) {
+            if (twitch.reloading.get()) {
+                sender.sendMessage(ChatColor.RED + "The Twitch module is restarting. Try again in a few seconds.");
+                return;
+            }
+            ChatPointsTTV.reloadTwitch(sender, change); // The change is applied once Twitch has stopped, before it starts again
+        } else {
+            change.run();
+        }
+        sender.sendMessage(ChatPointsTTV.msgPrefix + message);
     }
 }

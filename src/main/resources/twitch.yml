@@ -4,14 +4,20 @@
 #  PROFILES (several event configurations)
 # ----------------------------------------------------------------------------------
 #  This file is the "default" profile. You can have more sets of events (for example one
-#  for survival and one for each minigame) and switch between them at any time:
-#      /cpttv profile create <name>   Copies the default twitch.yml and tiktok.yml to
-#                                     plugins/ChatPointsTTV/profiles/<name>/
-#      /cpttv profile <name>          Activates a profile (/cpttv profile lists them)
-#      /cpttv menu                    In-game menu: profiles, events on/off, reload and tests
+#  for survival and one for each minigame). The profiles are shared by all streamers, but
+#  each streamer can use a different one:
+#      /cpttv profile create <name>       Copies the default twitch.yml and tiktok.yml to
+#                                         plugins/ChatPointsTTV/profiles/<name>/
+#      /cpttv profile <name> <streamer>   Makes one streamer use that profile (a linked channel
+#                                         or their Minecraft player name)
+#      /cpttv profile <name>              Sets the default profile (for streamers without their own)
+#      /cpttv profile <name> all          Makes every streamer use that profile
+#      /cpttv profile reset <streamer>    Makes a streamer follow the default profile again
+#      /cpttv menu                        In-game menu: profiles, events on/off, reload and tests
 #  Each profile is a complete copy of this file, so edit the files inside its folder.
-#  If a profile has no twitch.yml, nothing happens for this platform while it is active.
-#  The active profile is saved in the "accounts" file. The TikTok profile changes right away,
+#  If a profile has no twitch.yml, nothing happens for this platform while it is in use.
+#  Settings that affect the whole module (like the API key) are read from the default profile.
+#  The choices are saved in the "accounts" file. The TikTok module applies a change right away;
 #  the Twitch module restarts to apply it.
 
 # Automatically show and hide and mark as completed redemptions of Channel Point Rewards created by the plugin.

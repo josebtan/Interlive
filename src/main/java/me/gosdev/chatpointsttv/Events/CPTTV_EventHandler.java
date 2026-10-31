@@ -1,6 +1,9 @@
 package me.gosdev.chatpointsttv.Events;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -40,7 +43,8 @@ import me.gosdev.chatpointsttv.Utils.StreamerUtils;
 
 public class CPTTV_EventHandler {
     public static final String EVERYONE = "*";
-    private static final Map<EventType, ArrayList<Event>> actions = new HashMap<>();
+    // Parsed actions of every loaded configuration file (one per profile and platform)
+    private static final Map<FileConfiguration, Map<EventType, ArrayList<Event>>> actions = Collections.synchronizedMap(new IdentityHashMap<>());
 
     public static String getEventMessage(Platforms platform, EventType type, String chatter, String channel, Optional<String> event, Optional<Integer> amount) {
         String key = "str_" + platform.getName().toLowerCase() + "_"+type.toString().toLowerCase();
@@ -71,27 +75,11 @@ public class CPTTV_EventHandler {
                 return;
             }
 
-            Boolean shouldGlow;
-            Boolean nameSpawnedMobs;
-            AlertMode alertMode;
-
-            switch (platform) {
-                case TWITCH:
-                    shouldGlow = ChatPointsTTV.getTwitch().shouldMobsGlow;
-                    nameSpawnedMobs = ChatPointsTTV.getTwitch().nameSpawnedMobs;
-                    alertMode = ChatPointsTTV.getTwitch().alertMode;
-                    break;
-                case TIKTOK:
-                    shouldGlow = ChatPointsTTV.getTikTok().shouldMobsGlow;
-                    nameSpawnedMobs = ChatPointsTTV.getTikTok().nameSpawnedMobs;
-                    alertMode = ChatPointsTTV.getTikTok().alertMode;
-                    break;
-                default:
-                    shouldGlow = ChatPointsTTV.shouldMobsGlow;
-                    nameSpawnedMobs = ChatPointsTTV.nameSpawnedMobs;
-                    alertMode = ChatPointsTTV.alertMode;
-                    break;
-            }
+            // Settings come from the profile the streamer is using
+            FileConfiguration profileConfig = ProfileManager.getConfigFor(platform, channel);
+            Boolean shouldGlow = profileConfig.getBoolean("MOB_GLOW", ChatPointsTTV.shouldMobsGlow);
+            Boolean nameSpawnedMobs = profileConfig.getBoolean("DISPLAY_NAME_ON_MOB", ChatPointsTTV.nameSpawnedMobs);
+            AlertMode alertMode = parseAlertMode(profileConfig.getString("INGAME_ALERTS", ChatPointsTTV.alertMode.toString()));
 
             if (!alertMode.equals(AlertMode.NONE)) { // In-game alert
                 String title;
@@ -330,7 +318,9 @@ public class CPTTV_EventHandler {
     }
 
     public static ArrayList<Event> getActions(FileConfiguration config, EventType type) {
-        if (actions.get(type) != null) return actions.get(type); // Give stored dictionary if it was already fetched
+        if (config == null) return null;
+        Map<EventType, ArrayList<Event>> cached = actions.get(config);
+        if (cached != null && cached.get(type) != null) return cached.get(type); // Give stored dictionary if it was already fetched
 
         String key = type.toString().toUpperCase() + "_EVENTS";
         ArrayList<Event> action_list = new ArrayList<>();
@@ -386,14 +376,20 @@ public class CPTTV_EventHandler {
         }
 
         action_list.sort(new EventComparator());
-        actions.put(type, action_list);
+        actions.computeIfAbsent(config, c -> new ConcurrentHashMap<>()).put(type, action_list);
 
-        return actions.get(type);
+        return action_list;
     }
 
     public static void clearActions(Platforms plat) {
-        for (EventType e : plat.getEventTypes()) {
-            actions.put(e, null);
+        actions.clear(); // Actions are parsed again the next time they are needed
+    }
+
+    private static AlertMode parseAlertMode(String value) {
+        try {
+            return AlertMode.valueOf(value.toUpperCase());
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return ChatPointsTTV.alertMode;
         }
     }
 

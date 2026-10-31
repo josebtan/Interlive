@@ -80,6 +80,22 @@ public class AccountsManager {
         save();
     }
 
+    /** Profile chosen by a streamer (key = lowercase player name), or null if they follow the default profile. */
+    public String getStreamerProfile(String key) {
+        return accounts.getString("state.streamers." + key);
+    }
+
+    /** Saves the profile of a streamer. A null profile removes their choice. */
+    public void setStreamerProfile(String key, String profile) {
+        accounts.set("state.streamers." + key, profile);
+        save();
+    }
+
+    public void clearStreamerProfiles() {
+        accounts.set("state.streamers", null);
+        save();
+    }
+
     public void removeAccount(Platforms plat, String user) {
         accounts.getConfigurationSection(plat.getName().toLowerCase()).set(user, null);
         save();
