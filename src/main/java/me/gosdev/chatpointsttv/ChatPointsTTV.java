@@ -167,6 +167,9 @@ public class ChatPointsTTV extends JavaPlugin {
         config = getConfig();
 
         logEvents = config.getBoolean("LOG_EVENTS", false);
+        if (!config.contains("ENABLED_WORLDS")) {
+            log.info("ChatPointsTTV: ENABLED_WORLDS isn't in your config.yml, so events only work in the world \"world\". Add it to choose the worlds (use \"*\" for all of them).");
+        }
         shouldMobsGlow = config.getBoolean("MOB_GLOW", false);
         alertMode = AlertMode.valueOf(config.getString("INGAME_ALERTS", "NONE").toUpperCase());
         nameSpawnedMobs = config.getBoolean("DISPLAY_NAME_ON_MOB", true);

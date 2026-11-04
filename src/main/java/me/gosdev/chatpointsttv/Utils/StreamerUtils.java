@@ -1,10 +1,17 @@
 package me.gosdev.chatpointsttv.Utils;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 
 import me.gosdev.chatpointsttv.ChatPointsTTV;
@@ -17,6 +24,7 @@ import me.gosdev.chatpointsttv.Platforms;
  * alerts, the stream chat and the event actions always refer to the streamer whose channel produced the event.
  */
 public class StreamerUtils {
+    private static final Map<UUID, Long> lastWorldNotice = new ConcurrentHashMap<>();
     private static final Pattern TAG = Pattern.compile("\\{streamer\\}", Pattern.CASE_INSENSITIVE);
 
     public static boolean hasTag(String text) {
@@ -46,6 +54,32 @@ public class StreamerUtils {
         String name = getMinecraftName(platform, channel);
         if (name == null) return null;
         return Bukkit.getPlayerExact(name);
+    }
+
+    /** Worlds where events work (ENABLED_WORLDS in config.yml). "world" if the option is missing. */
+    public static List<String> getEnabledWorlds() {
+        FileConfiguration config = ChatPointsTTV.getPlugin() != null ? ChatPointsTTV.getPluginConfig() : null;
+        if (config == null || !config.contains("ENABLED_WORLDS")) return Collections.singletonList("world");
+        if (config.isString("ENABLED_WORLDS")) return Collections.singletonList(config.getString("ENABLED_WORLDS"));
+        return config.getStringList("ENABLED_WORLDS");
+    }
+
+    /** Whether events work in a world. A "*" in ENABLED_WORLDS allows every world. */
+    public static boolean isWorldEnabled(World world) {
+        for (String name : getEnabledWorlds()) {
+            if (name.equals("*") || name.equalsIgnoreCase(world.getName())) return true;
+        }
+        return false;
+    }
+
+    /** Logs that events are being ignored in the streamer's world (at most once a minute per streamer). */
+    public static void noticeDisabledWorld(Player streamer) {
+        long now = System.currentTimeMillis();
+        Long last = lastWorldNotice.get(streamer.getUniqueId());
+        if (last != null && now - last < 60000) return;
+        lastWorldNotice.put(streamer.getUniqueId(), now);
+
+        ChatPointsTTV.log.info("ChatPointsTTV: Ignoring events for " + streamer.getName() + " because they are in the world \"" + streamer.getWorld().getName() + "\", which isn't in ENABLED_WORLDS (config.yml).");
     }
 
     /**

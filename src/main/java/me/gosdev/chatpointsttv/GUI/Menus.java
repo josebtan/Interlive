@@ -219,6 +219,7 @@ public class Menus implements Listener {
         lore.add(ChatColor.GRAY + "Version: " + ChatColor.WHITE + ChatPointsTTV.getPlugin().getDescription().getVersion());
         lore.add(ChatColor.GRAY + "Default profile: " + ChatColor.WHITE + ProfileManager.getDefaultProfile());
         lore.add(ChatColor.GRAY + "Events: " + onOff(ProfileManager.eventsEnabled));
+        lore.add(ChatColor.GRAY + "Worlds: " + ChatColor.WHITE + String.join(", ", StreamerUtils.getEnabledWorlds()));
         lore.add(ChatColor.GRAY + "TikTok: " + onOff(tiktokOn) + ChatColor.GRAY + "  Twitch: " + onOff(twitchOn));
         lore.add("");
         lore.add(ChatColor.GRAY + "Streamers:");
@@ -379,11 +380,13 @@ public class Menus implements Listener {
 
         for (int i = 0; i < targets.size() && i < 18; i++) {
             Target target = targets.get(i);
-            boolean online = StreamerUtils.getPlayer(target.platform, target.channel) != null;
+            Player streamerPlayer = StreamerUtils.getPlayer(target.platform, target.channel);
+            boolean online = streamerPlayer != null;
             List<String> lore = new ArrayList<>();
             lore.add(ChatColor.GRAY + "Streamer: " + playerLabel(target));
             lore.add(ChatColor.GRAY + "Profile: " + ChatColor.WHITE + ProfileManager.getProfileFor(target.platform, target.channel));
             if (!online) lore.add(ChatColor.RED + "Events are ignored while they're offline.");
+            else if (!StreamerUtils.isWorldEnabled(streamerPlayer.getWorld())) lore.add(ChatColor.RED + "Events are ignored in their world (" + streamerPlayer.getWorld().getName() + ").");
             lore.add("");
             lore.add(ChatColor.YELLOW + "Click to choose an event");
 

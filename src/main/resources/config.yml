@@ -11,6 +11,11 @@ HIDE_LOGIN_CODES: false
 # Whether events should be ignored if the streamer is offline.
 IGNORE_OFFLINE_STREAMERS: false
 
+# Worlds where events work. An event only happens if the streamer is in one of these worlds when it arrives;
+# otherwise it is ignored (the stream chat isn't affected). Use "*" to allow every world.
+ENABLED_WORLDS:
+  - world
+
 # Whether stream chat messages should show up on the in-game chat.
 # Each streamer is independent: their chat, in-game alerts and event actions only affect their own Minecraft player.
 # The streamer of each channel is the player that links the account in-game (/twitch link, /tiktok link <username> [player]).

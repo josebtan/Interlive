@@ -75,6 +75,12 @@ public class CPTTV_EventHandler {
                 return;
             }
 
+            // Events only work in the worlds listed in ENABLED_WORLDS (config.yml)
+            if (!StreamerUtils.isWorldEnabled(streamer.getWorld())) {
+                StreamerUtils.noticeDisabledWorld(streamer);
+                return;
+            }
+
             // Settings come from the profile the streamer is using
             FileConfiguration profileConfig = ProfileManager.getConfigFor(platform, channel);
             Boolean shouldGlow = profileConfig.getBoolean("MOB_GLOW", ChatPointsTTV.shouldMobsGlow);
