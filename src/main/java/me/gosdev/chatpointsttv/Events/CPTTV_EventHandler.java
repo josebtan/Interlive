@@ -75,6 +75,9 @@ public class CPTTV_EventHandler {
                 return;
             }
 
+            // The streamer can switch their own events off (streamer menu)
+            if (!ProfileManager.areEventsEnabledFor(streamer.getName())) return;
+
             // Events only work in the worlds listed in ENABLED_WORLDS (config.yml)
             if (!StreamerUtils.isWorldEnabled(streamer.getWorld())) {
                 StreamerUtils.noticeDisabledWorld(streamer);

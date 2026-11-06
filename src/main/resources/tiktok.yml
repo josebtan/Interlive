@@ -27,7 +27,9 @@
 #      /cpttv profile <name>              Sets the default profile (for streamers without their own)
 #      /cpttv profile <name> all          Makes every streamer use that profile
 #      /cpttv profile reset <streamer>    Makes a streamer follow the default profile again
-#      /cpttv menu                        In-game menu: profiles, events on/off, reload and tests
+#      /cpttv menu                        Admin menu: profiles, events, reload and tests for every streamer
+#      /streamermenu                      Streamer menu: a streamer controls their own account
+#                                         (needs the chatpointsttv.streamer permission)
 #  Each profile is a complete copy of this file, so edit the files inside its folder.
 #  If a profile has no tiktok.yml, nothing happens for this platform while it is in use.
 #  Settings that affect the whole module (like the API key) are read from the default profile.

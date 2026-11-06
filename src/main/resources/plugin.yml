@@ -12,6 +12,11 @@ commands:
     usage: /cpttv <function>
     permission: chatpointsttv.manage
 
+  streamermenu:
+    description: Opens the streamer menu, where a streamer controls their own account (profile, events, tests and connection).
+    usage: /streamermenu
+    aliases: [cpttvmenu]
+
   twitch:
     description: Manage ChatPointsTTV's Twitch module from this command. Use "/twitch help" to get a full list of commands.
     usage: /twitch <function>
@@ -25,6 +30,10 @@ commands:
 permissions:
   chatpointsttv.manage:
     default: op
+
+  chatpointsttv.streamer:
+    description: Allows a streamer to use /streamermenu to control their own account.
+    default: false
 
   chatpointsttv.target:
     default: false

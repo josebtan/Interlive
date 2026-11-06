@@ -21,6 +21,7 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import me.gosdev.chatpointsttv.GUI.Menus;
+import me.gosdev.chatpointsttv.GUI.StreamerMenuCommand;
 import me.gosdev.chatpointsttv.TikTok.TikTokClient;
 import me.gosdev.chatpointsttv.TikTok.TikTokCommandController;
 import me.gosdev.chatpointsttv.Twitch.TwitchClient;
@@ -60,6 +61,7 @@ public class ChatPointsTTV extends JavaPlugin {
     public static enum permissions {
         BROADCAST("chatpointsttv.broadcast"),
         MANAGE("chatpointsttv.manage"),
+        STREAMER("chatpointsttv.streamer"),
         TARGET("chatpointsttv.target");
 
         public final String permission_id;
@@ -115,6 +117,37 @@ public class ChatPointsTTV extends JavaPlugin {
             if (afterStop != null) afterStop.run();
             enableTwitch(sender);
         });
+    }
+
+    /**
+     * Restarts the connection of one streamer (identified by their player name): their TikTok LIVEs are reconnected
+     * and, if they have a Twitch channel, the Twitch module restarts.
+     */
+    public static void restartStreamer(CommandSender sender, String player) {
+        boolean twitchChannel = false;
+        int reconnected = 0;
+
+        for (ProfileManager.LinkedChannel channel : ProfileManager.getLinkedChannels()) {
+            if (!channel.player.equalsIgnoreCase(player)) continue;
+
+            if (channel.platform == Platforms.TIKTOK) {
+                if (tiktok != null && tiktok.isStarted() && !tiktok.isReloading()) {
+                    tiktok.unlink(channel.channel, false);
+                    tiktok.link(sender, channel.channel, false);
+                    reconnected++;
+                }
+            } else {
+                twitchChannel = true;
+            }
+        }
+
+        if (twitchChannel) reloadTwitch(sender, null);
+
+        if (reconnected == 0 && !twitchChannel) {
+            sender.sendMessage(msgPrefix + ChatColor.RED + "There is nothing to restart: no connected channel is linked to " + player + ".");
+        } else {
+            sender.sendMessage(msgPrefix + "Restarting the connection of " + player + "...");
+        }
     }
 
     /** Starts the Twitch module if it is stopped, or stops it if it is running. */
@@ -194,6 +227,7 @@ public class ChatPointsTTV extends JavaPlugin {
             cmdController = new CommandController();
             this.getCommand("cpttv").setExecutor(cmdController);
             this.getCommand("cpttv").setTabCompleter(cmdController);
+            this.getCommand("streamermenu").setExecutor(new StreamerMenuCommand());
         }
 
         if (twitchCmdController == null) {

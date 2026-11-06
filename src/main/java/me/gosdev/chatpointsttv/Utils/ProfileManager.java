@@ -69,6 +69,15 @@ public class ProfileManager {
         ChatPointsTTV.getAccountsManager().setState("events", enabled);
     }
 
+    /** Whether the events of one streamer (player name) are switched on. */
+    public static boolean areEventsEnabledFor(String player) {
+        return ChatPointsTTV.getAccountsManager().getStateBoolean("streamer-events." + playerKey(player), true);
+    }
+
+    public static void setEventsEnabledFor(String player, boolean enabled) {
+        ChatPointsTTV.getAccountsManager().setState("streamer-events." + playerKey(player), enabled);
+    }
+
     private static File dataFolder() {
         return ChatPointsTTV.getPlugin().getDataFolder();
     }

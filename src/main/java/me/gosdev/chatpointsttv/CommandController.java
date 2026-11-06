@@ -27,7 +27,8 @@ public class CommandController implements TabExecutor {
         ChatColor.GRAY + "Usage: " + Bukkit.getPluginCommand("cpttv").getUsage() + ChatColor.RESET + "\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv status: " + ChatColor.RESET + "Displays information about the plugin.\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv reload: " + ChatColor.RESET + "Restarts the plugin along with all modules and reloads configuration files.\n" +
-        ChatColor.LIGHT_PURPLE + "/cpttv menu: " + ChatColor.RESET + "Opens the in-game menu (profiles, events on/off, reload, event tests).\n" +
+        ChatColor.LIGHT_PURPLE + "/cpttv menu: " + ChatColor.RESET + "Opens the admin menu (profiles, events on/off, reload, event tests and every streamer's panel).\n" +
+        ChatColor.LIGHT_PURPLE + "/streamermenu: " + ChatColor.RESET + "Opens the streamer menu, where a streamer controls their own account.\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv profile [name|reset|create] [streamer]: " + ChatColor.RESET + "Lists, assigns or creates event profiles (each streamer can use a different one).\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv set <player> <permission> [true|false|unset]: " + ChatColor.RESET + "Sets a ChatPointsTTV permission.\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv help: " + ChatColor.RESET + "Displays this help message.").create()[0];
