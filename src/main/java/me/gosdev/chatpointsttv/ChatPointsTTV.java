@@ -21,7 +21,6 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import me.gosdev.chatpointsttv.GUI.Menus;
-import me.gosdev.chatpointsttv.GUI.StreamerMenuCommand;
 import me.gosdev.chatpointsttv.TikTok.TikTokClient;
 import me.gosdev.chatpointsttv.TikTok.TikTokCommandController;
 import me.gosdev.chatpointsttv.Twitch.TwitchClient;
@@ -227,7 +226,6 @@ public class ChatPointsTTV extends JavaPlugin {
             cmdController = new CommandController();
             this.getCommand("cpttv").setExecutor(cmdController);
             this.getCommand("cpttv").setTabCompleter(cmdController);
-            this.getCommand("streamermenu").setExecutor(new StreamerMenuCommand());
         }
 
         if (twitchCmdController == null) {

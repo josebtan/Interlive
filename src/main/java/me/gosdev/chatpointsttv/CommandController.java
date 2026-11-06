@@ -27,8 +27,7 @@ public class CommandController implements TabExecutor {
         ChatColor.GRAY + "Usage: " + Bukkit.getPluginCommand("cpttv").getUsage() + ChatColor.RESET + "\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv status: " + ChatColor.RESET + "Displays information about the plugin.\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv reload: " + ChatColor.RESET + "Restarts the plugin along with all modules and reloads configuration files.\n" +
-        ChatColor.LIGHT_PURPLE + "/cpttv menu: " + ChatColor.RESET + "Opens the admin menu (profiles, events on/off, reload, event tests and every streamer's panel).\n" +
-        ChatColor.LIGHT_PURPLE + "/streamermenu: " + ChatColor.RESET + "Opens the streamer menu, where a streamer controls their own account.\n" +
+        ChatColor.LIGHT_PURPLE + "/cpttv menu: " + ChatColor.RESET + "Opens the menu: the admin menu (profiles, events, reload, tests and every streamer's panel), or the streamer's own panel for streamers." +
         ChatColor.LIGHT_PURPLE + "/cpttv profile [name|reset|create] [streamer]: " + ChatColor.RESET + "Lists, assigns or creates event profiles (each streamer can use a different one).\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv set <player> <permission> [true|false|unset]: " + ChatColor.RESET + "Sets a ChatPointsTTV permission.\n" +
         ChatColor.LIGHT_PURPLE + "/cpttv help: " + ChatColor.RESET + "Displays this help message.").create()[0];
@@ -38,6 +37,11 @@ public class CommandController implements TabExecutor {
         ChatPointsTTV plugin = ChatPointsTTV.getPlugin();
         if (plugin.isReloading()) {
             sender.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + " The plugin is currently reloading. Please wait a moment.");
+            return true;
+        } else if (!sender.hasPermission(ChatPointsTTV.permissions.MANAGE.permission_id)
+            && !(args.length > 0 && args[0].equals("menu") && sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id))) {
+            // Streamers can only use /cpttv menu
+            sender.sendMessage(ChatColor.RED + "You don't have permission to use this command." + (sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id) ? " Use /cpttv menu." : ""));
             return true;
         } else if (args.length == 0) {
             help(sender);
@@ -61,7 +65,7 @@ public class CommandController implements TabExecutor {
                         sender.sendMessage(ChatColor.RED + "The menu can only be opened in-game.");
                         return true;
                     }
-                    Menus.openMain((Player) sender);
+                    Menus.openMenu((Player) sender);
                     return true;
 
                 case "profile":
@@ -296,6 +300,11 @@ public class CommandController implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         ArrayList<String> available = new ArrayList<>();
         ArrayList<String> result = new ArrayList<>();
+
+        if (!sender.hasPermission(ChatPointsTTV.permissions.MANAGE.permission_id)) { // Streamers only have "menu"
+            if (args.length == 1 && sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id) && "menu".startsWith(args[0].toLowerCase())) result.add("menu");
+            return result;
+        }
 
         if (args.length == 1) {
             available.add("help");

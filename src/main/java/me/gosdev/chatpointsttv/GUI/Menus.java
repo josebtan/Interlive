@@ -39,9 +39,9 @@ import net.md_5.bungee.api.ChatColor;
 /**
  * In-game menus.
  *
- * Admin menu (/cpttv menu): profiles, events on/off, modules, reload and tests for every streamer, plus a
+ * Admin menu (/cpttv menu with admin permission): profiles, events on/off, modules, reload and tests for every streamer, plus a
  * control panel for each one of them.
- * Streamer menu (/streamermenu): the control panel of a streamer for their own account only: profile,
+ * Streamer menu (/cpttv menu without admin permission): the control panel of a streamer for their own account only: profile,
  * events on/off, tests and restarting their connection.
  */
 public class Menus implements Listener {
@@ -307,7 +307,13 @@ public class Menus implements Listener {
     //  Streamer panel (used by the streamers for their own account, and by admins for any streamer)
     // ------------------------------------------------------------------------------------------
 
-    /** Opens the streamer menu of a player for their own account. */
+    /** Opens the menu that fits the player: the admin menu for admins, their own panel for streamers. */
+    public static void openMenu(Player p) {
+        if (isAdmin(p)) openMain(p);
+        else openStreamerMenu(p);
+    }
+
+    /** Opens the streamer panel of a player for their own account. */
     public static void openStreamerMenu(Player p) {
         for (List<ProfileManager.LinkedChannel> channels : ProfileManager.getStreamers().values()) {
             if (channels.get(0).player.equalsIgnoreCase(p.getName())) {
