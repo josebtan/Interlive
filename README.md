@@ -1,38 +1,103 @@
 <img src="icon.png" alt="ChatPointsTTV icon" style="width: 3vw; float: left"/>
 
-<h1>ChatPointsTTV</h1>
+<h1>ChatPointsTTV - Streamer Edition</h1>
 
-[![Modrinth Downloads](https://img.shields.io/modrinth/dt/chatpointsttv?style=for-the-badge&color=97ca00&logo=modrinth)](https://modrinth.com/plugin/chatpointsttv)
-[![CurseForge Downloads](https://img.shields.io/curseforge/dt/910370?style=for-the-badge&color=97ca00&logo=curseforge)](https://www.curseforge.com/minecraft/bukkit-plugins/chatpointsttv)
-[![Spigot Downloads](https://img.shields.io/spiget/downloads/112532?style=for-the-badge&logo=spigotmc&color=97ca00)](https://www.spigotmc.org/resources/chatpointsttv-twitch-integration-for-streamers.112532/)
-[![GitHub Downloads](https://img.shields.io/github/downloads/gospelbg/chatpointsttv/total?style=for-the-badge&color=97ca00&logo=github)](https://github.com/GospelBG/ChatPointsTTV/releases)
+> **Unofficial fork** of [ChatPointsTTV 3.1](https://github.com/GospelBG/ChatPointsTTV) by GosDev. It is not affiliated with, endorsed or supported by the original author. For the official plugin, use the [original repository](https://github.com/GospelBG/ChatPointsTTV).
 
-ChatPointsTTV is a Spigot plugin designed to foster interaction between streamers and their audience on Twitch or TikTok LIVE. Set up your own rewards in exchange for engagement on your streams (such as Twitch Channel Points, follows, donations, subscriptions...). Spawn mobs, give items or run any command when an event occurs.  
+## About the original project
 
-Possibilities to connect with your audience are endless!
+ChatPointsTTV is a Spigot plugin that connects a Twitch channel or a TikTok LIVE with a Minecraft server. You set up what happens in the game when something happens on the stream (follows, subscriptions, cheers, raids, channel point rewards, likes, gifts, shares...): spawn mobs, give items, apply effects or run any command. See the [documentation website](https://gosdev.me/chatpointsttv/install/) for the basics, which also apply to this fork.
 
-## Download
+## What this fork changes
 
-This GitHub repository hosts both the source code of the plugin and compiled versions. You can download a compiled .jar file through any of these links.
+This fork is made for servers where **several streamers play at the same time** and share one set of event rules, each one being fully independent from the others.
 
-* Modrinth: <https://modrinth.com/plugin/chatpointsttv>  
-* CurseForge: <https://www.curseforge.com/minecraft/bukkit-plugins/chatpointsttv>  
-* GitHub: <https://github.com/GospelBG/ChatPointsTTV/releases>  
-* SpigotMC: <https://www.spigotmc.org/resources/chatpointsttv.112532>
-* Hangar: <https://hangar.papermc.io/GosDev/ChatPointsTTV>
+### Independent streamers
 
-These are the only official download mirrors. Any downloads besides these links may not be genuine.
+- The stream chat, the in-game alerts and the event actions only reach the streamer whose channel triggered them. Before, they went to every player with a permission.
+- Each channel is linked to its Minecraft player when you link the account, and it is saved in the `accounts` file:
+  - `/twitch link`: the player running the command is the streamer.
+  - `/tiktok link <channel> [player]`: the player running the command, or the one given.
+  - Without a saved link, the player named like the channel is used. Linked accounts keep working: just link them again (`/tiktok link <channel> <player>`) or add the `streamers` section to `accounts`.
+- Actions without a target player (and `RUN TARGET`, `SHUFFLE ALL`) affect the streamer of the event only.
+- If the streamer isn't online, the event is ignored (and logged in the console).
 
-For installation instructions and more information about the plugin, please visit the [documentation website](https://gosdev.me/chatpointsttv/install/) or join the [Discord Server](https://gosdev.me/discord) to connect with the ChatPointsTTV community.
+### New tags
 
-## Support the project
+- `{streamer}`: the Minecraft player of the streamer whose LIVE triggered the event. Works in every action, e.g. `RUN CONSOLE give {streamer} diamond`.
+- `{random:a|b|c}`: one of the options, picked at random each time an action runs, e.g. `SPAWN {random:ZOMBIE|SPIDER|CREEPER} {AMOUNT} {streamer}`.
 
-If you find this plugin helpful I would greately appreciate a positive review on the [SpigotMC Resource Page](https://www.spigotmc.org/resources/chatpointsttv-twitch-integration-for-streamers.112532/).  
-Additionally, if you feel generous, you can support further development of the project through my [Ko-fi page](https://ko-fi.com/gosdev).
+### Event profiles
 
-<a href='https://ko-fi.com/K3K61KS8LX' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi4.png?v=6' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
+- A profile is a complete set of event files (`tiktok.yml` and `twitch.yml`). Your current files are the `default` profile; others live in `plugins/ChatPointsTTV/profiles/<name>/`.
+- The list of profiles is shared, but **each streamer can have a different one active** (survival, a minigame, another minigame...). Streamers without their own use the default profile.
+- A profile also brings its own `MOB_GLOW`, `DISPLAY_NAME_ON_MOB`, `INGAME_ALERTS` and `CHAT_BLACKLIST`.
+- TikTok applies a profile change right away; the Twitch module restarts to apply it.
 
-## Credits
+### In-game menus (`/cpttv menu`)
 
-- [Twitch4J](https://twitch4j.github.io/) - Twitch API Support  
+One command, two menus depending on the permissions:
+
+- **Admin menu** (`chatpointsttv.manage`): profiles for everyone or per streamer, events on/off for everyone, start/stop the TikTok and Twitch modules, reload the plugin, test any streamer's events, and the control panel of each streamer.
+- **Streamer menu** (`chatpointsttv.streamer`): the panel of the streamer's own account only: choose their profile, switch their own events on/off, test their events, restart their connection.
+
+The test menu lists the events configured in the profile in use and fires them with your name as the viewer.
+
+### Worlds
+
+`ENABLED_WORLDS` in `config.yml` sets where events work (default: `world`; `"*"` allows every world). An event only happens if the streamer is in one of them. The stream chat isn't affected.
+
+### Configuration
+
+- The default `tiktok.yml` is a fully documented example that only uses vanilla commands and every tag. `twitch.yml` and `config.yml` explain the new options too.
+- Settings that affect a whole module (like the EulerStream API key) are read from the default profile.
+
+### Fixes
+
+- `SOUND` ignored its target player.
+- `SPAWN` with a target player spawned mobs around every online player.
+- `TNT` failed when no fuse time was given.
+
+## Commands and permissions
+
+| Command | What it does |
+| --- | --- |
+| `/cpttv menu` | Opens the admin menu, or the streamer's own panel for streamers |
+| `/cpttv profile` | Lists the profiles and the one each streamer uses |
+| `/cpttv profile <name>` | Sets the default profile |
+| `/cpttv profile <name> <streamer>` | Sets the profile of one streamer (a linked channel or their player name) |
+| `/cpttv profile <name> all` | Sets the profile for everyone, resetting individual choices |
+| `/cpttv profile reset <streamer>` | Makes a streamer follow the default profile again |
+| `/cpttv profile create <name>` | Creates a profile as a copy of the default one |
+| `/tiktok link <channel> [player]` | Links a TikTok LIVE and its streamer |
+
+| Permission | Use |
+| --- | --- |
+| `chatpointsttv.manage` | Admin: every command and the admin menu |
+| `chatpointsttv.streamer` | New: `/cpttv menu` for the streamer's own panel (`/cpttv set <player> streamer true`) |
+| `chatpointsttv.target`, `chatpointsttv.broadcast` | No longer used |
+
+## Upgrading from ChatPointsTTV 3.1
+
+1. Replace the jar and restart. Your `config.yml`, `tiktok.yml`, `twitch.yml` and `accounts` keep working (they become the default profile).
+2. Link each streamer to their player (see above).
+3. Add `ENABLED_WORLDS` to your `config.yml` if your main world isn't called `world`. Until then, events only work in `world`.
+4. Review your events: actions without a target now affect the streamer of the event, and you can use `{streamer}` instead of a fixed player name.
+
+The plugin keeps the version number 3.1. It is built against the Spigot API 1.13.1, like the original.
+
+## Building
+
+Pushes to the `streamer-mode` branch are built by GitHub Actions and published as a release. To build it yourself you need Java 11 or newer and Maven: `mvn package`.
+
+## Status
+
+Beta. Everything compiles and was reviewed, but the multi-streamer features haven't been tested on a live server with simultaneous streamers yet. Please report any problem in the issues.
+
+## Credits and license
+
+- [GosDev](https://github.com/GospelBG) - author of the original [ChatPointsTTV](https://github.com/GospelBG/ChatPointsTTV). If you find the plugin useful, consider supporting the original project on [Ko-fi](https://ko-fi.com/gosdev).
+- [Twitch4J](https://twitch4j.github.io/) - Twitch API Support
 - [TikTokLiveJava](https://github.com/jwdeveloper/TikTokLiveJava) - TikTok API Support
+
+Licensed under the [GNU GPLv3](LICENSE), like the original project.
