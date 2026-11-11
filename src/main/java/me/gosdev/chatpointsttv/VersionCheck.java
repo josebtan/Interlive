@@ -20,6 +20,7 @@ public class VersionCheck {
     public static Boolean runningLatest = true;
     
     public static void check() {
+        if (true) return; // Interlive has no update feed yet (this checker used to look at the original project)
         try {
             StringBuilder result = new StringBuilder();
             HttpURLConnection conn = (HttpURLConnection) new URI(url).toURL().openConnection();
@@ -35,7 +36,7 @@ public class VersionCheck {
 
             if (!ChatPointsTTV.getPlugin().getDescription().getVersion().equals(latestVersion)) {
                 runningLatest = false;
-                Bukkit.getConsoleSender().sendMessage(ChatColor.YELLOW + "ChatPointsTTV v" + latestVersion + " has been released! Download the latest version in " + download_url);
+                Bukkit.getConsoleSender().sendMessage(ChatColor.YELLOW + "Interlive v" + latestVersion + " has been released! Download the latest version in " + download_url);
             }
 
         } catch (IOException | URISyntaxException e) {

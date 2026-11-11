@@ -71,7 +71,7 @@ public class CPTTV_EventHandler {
             // Every event only affects the streamer whose channel triggered it
             Player streamer = StreamerUtils.getPlayer(platform, channel);
             if (streamer == null) {
-                ChatPointsTTV.log.warning("ChatPointsTTV: Ignoring " + type + " event from \"" + channel + "\" because there is no online player linked to that streamer. Link the account in-game with /twitch link or /tiktok link so the plugin knows which player is the streamer.");
+                ChatPointsTTV.log.warning("Interlive: Ignoring " + type + " event from \"" + channel + "\" because there is no online player linked to that streamer. Link the account in-game with /il twitch link or /il tiktok link so the plugin knows which player is the streamer.");
                 return;
             }
 
@@ -345,7 +345,7 @@ public class CPTTV_EventHandler {
             } else if (config.isList(key)) {
                 action_list.add(new Event(type, EVERYONE, null, config.getStringList(key)));
             } else {
-                ChatPointsTTV.log.severe("ChatPointsTTV: " + type.toString() + " actions must be entered as a list (or a configuration section, if targeting specific streamers). Read the docs for more information.");
+                ChatPointsTTV.log.severe("Interlive: " + type.toString() + " actions must be entered as a list (or a configuration section, if targeting specific streamers). Read the docs for more information.");
                 return null;
             }
         } else {
@@ -354,14 +354,14 @@ public class CPTTV_EventHandler {
                 Set<String> keys = section.getKeys(false);
                     for (String subkey : keys) {
                         if (!section.isConfigurationSection(subkey) && !section.isList(subkey)) {
-                            ChatPointsTTV.log.severe("ChatPointsTTV: Invalid configuration for " + type.toString().toLowerCase() + " (" + subkey + ") actions. Read the docs for more information.");
+                            ChatPointsTTV.log.severe("Interlive: Invalid configuration for " + type.toString().toLowerCase() + " (" + subkey + ") actions. Read the docs for more information.");
                             continue;
                         }
                         if (type.equals(TwitchEventType.CHEER) || type.equals(TwitchEventType.GIFT) || type.equals(TwitchEventType.RAID)) {
                             try {
                                 Integer.valueOf(subkey);
                             } catch (NumberFormatException e) {
-                                ChatPointsTTV.log.severe("ChatPointsTTV: \"" + subkey +  "\" must be a number.");
+                                ChatPointsTTV.log.severe("Interlive: \"" + subkey +  "\" must be a number.");
                                 continue;
                             }
                         }
@@ -379,7 +379,7 @@ public class CPTTV_EventHandler {
                         }
                     }
             } else {
-                ChatPointsTTV.log.severe("ChatPointsTTV: Invalid configuration for " + type.toString().toLowerCase() + " actions. Read the docs for more information.");
+                ChatPointsTTV.log.severe("Interlive: Invalid configuration for " + type.toString().toLowerCase() + " actions. Read the docs for more information.");
                 return null;
             }
         }
@@ -405,7 +405,7 @@ public class CPTTV_EventHandler {
     private static void notifyFailure(String action, String msg) {
         ChatPointsTTV.log.warning(msg);
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.hasPermission("chatpointsttv.manage")) {
+            if (p.hasPermission("interlive.manage")) {
                 p.sendMessage(ChatColor.RED + action.toUpperCase() + " action failed: " + msg);
             }
         }

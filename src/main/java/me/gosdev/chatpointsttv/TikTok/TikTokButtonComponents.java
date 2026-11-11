@@ -10,7 +10,7 @@ public class TikTokButtonComponents {
     public static TextComponent clientStop() {
         TextComponent comp = new TextComponent(ChatColor.RED + "" + ChatColor.BOLD + "[⏻]" + ChatColor.RESET + ChatColor.RED + " Stop TikTok Module");
         comp.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to stop listening to incoming TikTok events.").create()));
-        comp.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tiktok stop"));
+        comp.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/il tiktok stop"));
 
         return comp;
     }
@@ -18,7 +18,7 @@ public class TikTokButtonComponents {
     public static TextComponent clientStart() {
         TextComponent comp = new TextComponent(ChatColor.GREEN + "" + ChatColor.BOLD + "[⏻]" + ChatColor.RESET + ChatColor.GREEN + " Start TikTok Module");
         comp.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to start the TikTok Module.").create()));
-        comp.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tiktok start"));
+        comp.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/il tiktok start"));
 
         return comp;
     }
@@ -26,7 +26,7 @@ public class TikTokButtonComponents {
     public static TextComponent manageAccounts() {
         TextComponent comp = new TextComponent(ChatColor.YELLOW + "" + ChatColor.BOLD + "[✔]" + ChatColor.RESET + ChatColor.YELLOW + " Manage accounts" );
         comp.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to add/remove accounts").create()));
-        comp.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tiktok accounts"));
+        comp.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/il tiktok accounts"));
 
         return comp;
     }
@@ -34,7 +34,7 @@ public class TikTokButtonComponents {
     public static TextComponent accountLink() {
         TextComponent comp = new TextComponent(ChatColor.GREEN + "" + ChatColor.BOLD + "\n[+]" + ChatColor.RESET + ChatColor.GREEN + " Link profile");
         comp.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to link another account").create()));
-        comp.setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/tiktok link "));
+        comp.setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/il tiktok link "));
 
         return comp;
     }
@@ -42,7 +42,7 @@ public class TikTokButtonComponents {
     public static TextComponent accountUnlink() {
         TextComponent comp = new TextComponent(ChatColor.RED + "" + ChatColor.BOLD + "[❌]" + ChatColor.RESET + ChatColor.RED + " Unlink all profiles");
         comp.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to unlink all accounts").create()));
-        comp.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tiktok unlink"));
+        comp.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/il tiktok unlink"));
 
         return comp;
     }

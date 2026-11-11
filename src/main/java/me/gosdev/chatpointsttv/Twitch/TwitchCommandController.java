@@ -26,18 +26,18 @@ import net.md_5.bungee.api.chat.HoverEvent.Action;
 import net.md_5.bungee.api.chat.TextComponent;
 
 public class TwitchCommandController implements TabExecutor {
-    private final BaseComponent helpMsg = new ComponentBuilder("  ---------- " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "ChatPointsTTV Twitch Help" + ChatColor.RESET + " ----------\n" + 
-        ChatColor.GRAY + "Usage: " + Bukkit.getPluginCommand("twitch").getUsage() + ChatColor.RESET + "\n" +
-        ChatColor.LIGHT_PURPLE + "/twitch accounts: " + ChatColor.RESET + "Manage linked accounts.\n" +
-        ChatColor.LIGHT_PURPLE + "/twitch link: " + ChatColor.RESET + "Use this command to link a Twitch account.\n" +
-        ChatColor.LIGHT_PURPLE + "/twitch unlink [username]: " + ChatColor.RESET + "Removes an account and the stored credentials. If a username is not provided all accounts will be unlinked.\n" +
-        ChatColor.LIGHT_PURPLE + "/twitch status: " + ChatColor.RESET + "Displays information about the plugin and the Twitch module.\n" +
-        ChatColor.LIGHT_PURPLE + "/twitch createreward <username>: " + ChatColor.RESET + "Creates a new custom channel reward.\n" +
-        ChatColor.LIGHT_PURPLE + "/twitch start: " + ChatColor.RESET + "Starts the Twitch module and logs in to any saved accounts.\n" +
-        ChatColor.LIGHT_PURPLE + "/twitch stop: " + ChatColor.RESET + "Stops the Twitch module. All incoming events will be ignored.\n" +
-        ChatColor.LIGHT_PURPLE + "/twitch reload: " + ChatColor.RESET + "Restarts the plugin and reloads configuration files.\n" + 
-        ChatColor.LIGHT_PURPLE + "/twitch test <type> <...>: " + ChatColor.RESET + "Mocks an event.\n" +
-        ChatColor.LIGHT_PURPLE + "/twitch help: " + ChatColor.RESET + "Displays this help message.").create()[0];
+    private final BaseComponent helpMsg = new ComponentBuilder("  ---------- " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "Interlive Twitch Help" + ChatColor.RESET + " ----------\n" + 
+        ChatColor.GRAY + "Usage: " + "/il twitch <function>" + ChatColor.RESET + "\n" +
+        ChatColor.LIGHT_PURPLE + "/il twitch accounts: " + ChatColor.RESET + "Manage linked accounts.\n" +
+        ChatColor.LIGHT_PURPLE + "/il twitch link: " + ChatColor.RESET + "Use this command to link a Twitch account.\n" +
+        ChatColor.LIGHT_PURPLE + "/il twitch unlink [username]: " + ChatColor.RESET + "Removes an account and the stored credentials. If a username is not provided all accounts will be unlinked.\n" +
+        ChatColor.LIGHT_PURPLE + "/il twitch status: " + ChatColor.RESET + "Displays information about the plugin and the Twitch module.\n" +
+        ChatColor.LIGHT_PURPLE + "/il twitch createreward <username>: " + ChatColor.RESET + "Creates a new custom channel reward.\n" +
+        ChatColor.LIGHT_PURPLE + "/il twitch start: " + ChatColor.RESET + "Starts the Twitch module and logs in to any saved accounts.\n" +
+        ChatColor.LIGHT_PURPLE + "/il twitch stop: " + ChatColor.RESET + "Stops the Twitch module. All incoming events will be ignored.\n" +
+        ChatColor.LIGHT_PURPLE + "/il twitch reload: " + ChatColor.RESET + "Restarts the plugin and reloads configuration files.\n" + 
+        ChatColor.LIGHT_PURPLE + "/il twitch test <type> <...>: " + ChatColor.RESET + "Mocks an event.\n" +
+        ChatColor.LIGHT_PURPLE + "/il twitch help: " + ChatColor.RESET + "Displays this help message.").create()[0];
     
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
@@ -65,7 +65,7 @@ public class TwitchCommandController implements TabExecutor {
 
                 case "link":
                     if ((args.length > 1)) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /twitch link");
+                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch link");
                         return true;
                     }
                     link(sender);
@@ -85,7 +85,7 @@ public class TwitchCommandController implements TabExecutor {
 
                 case "createreward":
                     if (args.length != 2) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /twitch createreward <username>");
+                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch createreward <username>");
                         return true;
                     }
                     createReward(sender, args[1]);                    
@@ -96,7 +96,7 @@ public class TwitchCommandController implements TabExecutor {
                     return true;
 
                 default:
-                    sender.sendMessage(ChatColor.RED + "Unknown command: /twitch " + args[0]);
+                    sender.sendMessage(ChatColor.RED + "Unknown command: /il twitch " + args[0]);
                     help(sender);
                     return true;
             }
@@ -167,7 +167,7 @@ public class TwitchCommandController implements TabExecutor {
         if (!sender.equals(Bukkit.getConsoleSender())){
             TextComponent docsTip = new TextComponent("" + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "\nTip: " + ChatColor.RESET + ChatColor.GRAY + "Check out ");
 
-            TextComponent link = new TextComponent("" + ChatColor.GRAY  + ChatColor.ITALIC + "" + ChatColor.UNDERLINE + "ChatPointsTTV's website");
+            TextComponent link = new TextComponent("" + ChatColor.GRAY  + ChatColor.ITALIC + "" + ChatColor.UNDERLINE + "Interlive's website");
             link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://gosdev.me/chatpointsttv/commands/twitch"));
             link.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to open in browser").create()));
             docsTip.addExtra(link);
@@ -204,7 +204,7 @@ public class TwitchCommandController implements TabExecutor {
         
         TextComponent footer;
         if (sender.equals(Bukkit.getConsoleSender())) {
-            footer = new TextComponent(ChatColor.ITALIC + "\nTo unlink an account, use /twitch unlink <channel>\nTo add an account, use /twitch link");
+            footer = new TextComponent(ChatColor.ITALIC + "\nTo unlink an account, use /il twitch unlink <channel>\nTo add an account, use /il twitch link");
         } else {
             footer = TwitchButtonComponents.accountLink();
             if (!channels.isEmpty()) {
@@ -221,7 +221,7 @@ public class TwitchCommandController implements TabExecutor {
             for (String channel : channels) {
                 BaseComponent deleteButton = new ComponentBuilder(ChatColor.RED + "  [❌]").create()[0];
                 deleteButton.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to unlink this account").create()));
-                deleteButton.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/twitch unlink " + channel));
+                deleteButton.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/il twitch unlink " + channel));
                 msg.addExtra(deleteButton);
                 msg.addExtra(new TextComponent("  " + channel + "\n"));
             }
@@ -250,7 +250,7 @@ public class TwitchCommandController implements TabExecutor {
         }
         
         BaseComponent msg = new ComponentBuilder(
-            "  ---------- " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "ChatPointsTTV Twitch Status" + ChatColor.RESET + " ----------\n" +
+            "  ---------- " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "Interlive Twitch Status" + ChatColor.RESET + " ----------\n" +
             ChatColor.LIGHT_PURPLE + "Plugin version: " + ChatColor.RESET + "v" + ChatPointsTTV.getPlugin().getDescription().getVersion() + "\n" +
             ChatColor.LIGHT_PURPLE + "Listened channels: " + ChatColor.RESET + strChannels + "\n" +
             "\n"
@@ -296,7 +296,7 @@ public class TwitchCommandController implements TabExecutor {
         }
         
         if (cmdInput.length < 2) {
-            sender.sendMessage(ChatColor.RED + "Usage: /twitch test <type> ...");
+            sender.sendMessage(ChatColor.RED + "Usage: /il twitch test <type> ...");
             return;
         }
 
@@ -309,7 +309,7 @@ public class TwitchCommandController implements TabExecutor {
             switch (args[1].toLowerCase()) {
                 case "channelpoints":
                     if (args.length < 5) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /twitch test channelpoints <redeemer> <channel> <reward> [userInput]");
+                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test channelpoints <redeemer> <channel> <reward> [userInput]");
                         return;
                     }
     
@@ -335,7 +335,7 @@ public class TwitchCommandController implements TabExecutor {
                     break;
                 case "follow":
                     if (args.length != 4) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /twitch test follow <user> <channel>");
+                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test follow <user> <channel>");
                         return;
                     }
     
@@ -352,7 +352,7 @@ public class TwitchCommandController implements TabExecutor {
     
                 case "cheer":
                     if (args.length != 5) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /twitch test cheer <user> <channel> <amount>");
+                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test cheer <user> <channel> <amount>");
                         return;
                     }
     
@@ -377,7 +377,7 @@ public class TwitchCommandController implements TabExecutor {
     
                 case "sub":
                     if (args.length != 5) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /twitch test sub <user> <channel> <plan>");
+                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test sub <user> <channel> <plan>");
                         return;
                     }
     
@@ -403,7 +403,7 @@ public class TwitchCommandController implements TabExecutor {
     
                 case "subgift":
                     if (args.length != 5) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /twitch test subgift <user> <channel> <amount>");
+                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test subgift <user> <channel> <amount>");
                         return;
                     }
     
@@ -428,7 +428,7 @@ public class TwitchCommandController implements TabExecutor {
     
                 case "raid":
                     if (args.length != 5) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /twitch test raid <raider> <channel> <viewer count>");
+                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test raid <raider> <channel> <viewer count>");
                         return;
                     }
     

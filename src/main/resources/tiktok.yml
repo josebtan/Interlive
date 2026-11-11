@@ -1,7 +1,7 @@
 # ==================================================================================
-#  CHATPOINTSTTV - TIKTOK EVENTS (default example)
+#  INTERLIVE - TIKTOK EVENTS (default example)
 # ==================================================================================
-#  Full documentation: https://gosdev.me/chatpointsttv/config/#tiktokyml
+#  Documentation of the original project (most of it still applies): https://gosdev.me/chatpointsttv/config/#tiktokyml
 #
 #  Here you define what happens in Minecraft when something happens on a TikTok LIVE:
 #  follows, likes, gifts and shares. Every event is a list of ACTIONS that run in
@@ -12,7 +12,7 @@
 #
 #  This example only uses vanilla commands, so it works without any other plugin.
 #  Feel free to edit it, delete what you don't need and add your own events.
-#  After editing, use /tiktok reload (or restart the server).
+#  After editing, use /il tiktok reload (or restart the server).
 #
 # ----------------------------------------------------------------------------------
 #  PROFILES (several event configurations)
@@ -20,16 +20,16 @@
 #  This file is the "default" profile. You can have more sets of events (for example one
 #  for survival and one for each minigame). The profiles are shared by all streamers, but
 #  each streamer can use a different one:
-#      /cpttv profile create <name>       Copies the default tiktok.yml and twitch.yml to
-#                                         plugins/ChatPointsTTV/profiles/<name>/
-#      /cpttv profile <name> <streamer>   Makes one streamer use that profile (a linked channel
+#      /il profile create <name>       Copies the default tiktok.yml and twitch.yml to
+#                                         plugins/Interlive/profiles/<name>/
+#      /il profile <name> <streamer>   Makes one streamer use that profile (a linked channel
 #                                         or their Minecraft player name)
-#      /cpttv profile <name>              Sets the default profile (for streamers without their own)
-#      /cpttv profile <name> all          Makes every streamer use that profile
-#      /cpttv profile reset <streamer>    Makes a streamer follow the default profile again
-#      /cpttv menu                        Menu: admins get the admin menu (profiles, events, reload, tests
+#      /il profile <name>              Sets the default profile (for streamers without their own)
+#      /il profile <name> all          Makes every streamer use that profile
+#      /il profile reset <streamer>    Makes a streamer follow the default profile again
+#      /il menu                        Menu: admins get the admin menu (profiles, events, reload, tests
 #                                         for every streamer); streamers get the panel of their own account
-#                                         (they need the chatpointsttv.streamer permission)
+#                                         (they need the interlive.streamer permission)
 #  Each profile is a complete copy of this file, so edit the files inside its folder.
 #  If a profile has no tiktok.yml, nothing happens for this platform while it is in use.
 #  Settings that affect the whole module (like the API key) are read from the default profile.
@@ -44,7 +44,7 @@
 #  SEVERAL STREAMERS
 # ----------------------------------------------------------------------------------
 #  - Link each TikTok channel to its Minecraft player with:
-#        /tiktok link <channel> [player]
+#        /il tiktok link <channel> [player]
 #    The player is whoever runs the command, or the one given at the end (needed when
 #    someone else or the console runs it). The channel is lowercase, without the leading at-sign.
 #  - The link is saved in the "accounts" file (plugin folder), for example:
@@ -127,10 +127,10 @@
 # ----------------------------------------------------------------------------------
 #  To test an event without waiting for a LIVE (the channel must be linked to a player
 #  that is online, or the event is ignored):
-#      /tiktok test follow <viewer> <channel>
-#      /tiktok test like <viewer> <channel> <amount>
-#      /tiktok test gift <viewer> <channel> <gift> <amount>
-#      /tiktok test share <viewer> <channel>
+#      /il tiktok test follow <viewer> <channel>
+#      /il tiktok test like <viewer> <channel> <amount>
+#      /il tiktok test gift <viewer> <channel> <gift> <amount>
+#      /il tiktok test share <viewer> <channel>
 #  The "#test ..." comments below use "exampleStreamer": replace it with your channel.
 
 # If enabled, follow events from people who had already been following the channel will be ignored.
@@ -143,7 +143,7 @@ FOLLOW_SPAM_PROTECTION: true
 # Put the list of actions directly under FOLLOW_EVENTS, nothing else.
 
 FOLLOW_EVENTS:
-  #test /tiktok test follow exampleViewer exampleStreamer
+  #test /il tiktok test follow exampleViewer exampleStreamer
   - RUN CONSOLE title {streamer} subtitle {"text":"just followed!","color":"white"}
   - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"light_purple"}
   - RUN CONSOLE execute at {streamer} run particle minecraft:heart ~ ~1.8 ~ 0.5 0.5 0.5 0 12 normal
@@ -164,7 +164,7 @@ FOLLOW_EVENTS:
 # {AMOUNT} is the like combo.
 
 LIKE_EVENTS:
-  #test /tiktok test like exampleViewer exampleStreamer 150
+  #test /il tiktok test like exampleViewer exampleStreamer 150
   150:
     - RUN CONSOLE title {streamer} subtitle {"text":"sent {AMOUNT} likes","color":"white"}
     - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"red"}
@@ -178,25 +178,25 @@ LIKE_EVENTS:
 # The key is the gift name exactly as TikTok calls it (in English, case sensitive).
 # {AMOUNT} is the number of gifts sent.
 # Names with spaces are written the same here, but go between quotes in the test command.
-# /tiktok test gift <viewer> <channel> <gift> <amount>
+# /il tiktok test gift <viewer> <channel> <gift> <amount>
 
 GIFT_EVENTS:
 
   Rose:   # {AMOUNT} zombies. SOUND without a player plays only for the streamer.
-    #test /tiktok test gift exampleViewer exampleStreamer Rose 1
+    #test /il tiktok test gift exampleViewer exampleStreamer Rose 1
     - RUN CONSOLE title {streamer} subtitle {"text":"sent a Rose x{AMOUNT}","color":"white"}
     - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"red"}
     - SOUND ENTITY_GHAST_AMBIENT
     - SPAWN ZOMBIE {AMOUNT} {streamer}
 
   GG:   # {AMOUNT} spiders
-    #test /tiktok test gift exampleViewer exampleStreamer GG 1
+    #test /il tiktok test gift exampleViewer exampleStreamer GG 1
     - RUN CONSOLE title {streamer} subtitle {"text":"sent GG x{AMOUNT}","color":"white"}
     - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"green"}
     - SPAWN SPIDER {AMOUNT} {streamer}
 
   Heart Me:   # 5 minutes of effects for the streamer
-    #test /tiktok test gift exampleViewer exampleStreamer "Heart Me" 1
+    #test /il tiktok test gift exampleViewer exampleStreamer "Heart Me" 1
     - RUN CONSOLE title {streamer} subtitle {"text":"sent Heart Me x{AMOUNT}","color":"white"}
     - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"light_purple"}
     - EFFECT SPEED 1 300 {streamer}
@@ -208,7 +208,7 @@ GIFT_EVENTS:
     - RUN CONSOLE execute at {streamer} run particle minecraft:totem_of_undying ~ ~1 ~ 0.5 0.8 0.5 0.3 30 normal
 
   You're awesome:   # a baby wolf with a random biome color
-    #test /tiktok test gift exampleViewer exampleStreamer "You're awesome" 1
+    #test /il tiktok test gift exampleViewer exampleStreamer "You're awesome" 1
     - RUN CONSOLE title {streamer} subtitle {"text":"sent You're awesome x{AMOUNT}","color":"white"}
     - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"gold"}
     # Wolf variants: ashen, black, chestnut, pale, rusty, snowy, spotted, striped and woods.
@@ -217,19 +217,19 @@ GIFT_EVENTS:
     - RUN CONSOLE execute at {streamer} run summon wolf ~ ~ ~ {variant:"minecraft:{random:ashen|black|chestnut|pale|rusty|snowy|spotted|striped|woods}",Age:-24000}
 
   Finger Heart:   # {AMOUNT} creepers
-    #test /tiktok test gift exampleViewer exampleStreamer "Finger Heart" 1
+    #test /il tiktok test gift exampleViewer exampleStreamer "Finger Heart" 1
     - RUN CONSOLE title {streamer} subtitle {"text":"sent a Finger Heart x{AMOUNT}","color":"white"}
     - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"light_purple"}
     - SPAWN CREEPER {AMOUNT} {streamer}
 
   Perfume:   # {AMOUNT} mobs of a random type from the Nether
-    #test /tiktok test gift exampleViewer exampleStreamer Perfume 1
+    #test /il tiktok test gift exampleViewer exampleStreamer Perfume 1
     - RUN CONSOLE title {streamer} subtitle {"text":"sent Perfume x{AMOUNT}","color":"white"}
     - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"gold"}
     - SPAWN {random:BLAZE|PIGLIN|HOGLIN|WITHER_SKELETON} {AMOUNT} {streamer}
 
   Doughnut:   # water bucket + a short flight: the streamer must land in the water!
-    #test /tiktok test gift exampleViewer exampleStreamer Doughnut 1
+    #test /il tiktok test gift exampleViewer exampleStreamer Doughnut 1
     - RUN CONSOLE title {streamer} subtitle {"text":"sent a Doughnut x{AMOUNT}","color":"white"}
     - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"yellow"}
     - GIVE WATER_BUCKET 1 {streamer}
@@ -237,13 +237,13 @@ GIFT_EVENTS:
     - RUN CONSOLE effect give {streamer} minecraft:levitation 3 4 true
 
   Hat and Mustache:   # {AMOUNT} wardens (dangerous!)
-    #test /tiktok test gift exampleViewer exampleStreamer "Hat and Mustache" 1
+    #test /il tiktok test gift exampleViewer exampleStreamer "Hat and Mustache" 1
     - RUN CONSOLE title {streamer} subtitle {"text":"sent a Hat and Mustache x{AMOUNT}","color":"white"}
     - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"dark_aqua"}
     - SPAWN WARDEN {AMOUNT} {streamer}
 
   Galaxy:   # the big one: withers, wardens and a lightning sound
-    #test /tiktok test gift exampleViewer exampleStreamer Galaxy 1
+    #test /il tiktok test gift exampleViewer exampleStreamer Galaxy 1
     - RUN CONSOLE title {streamer} subtitle {"text":"sent a Galaxy x{AMOUNT}","color":"white"}
     - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"dark_purple"}
     - RUN CONSOLE execute at {streamer} run playsound minecraft:entity.lightning_bolt.impact master {streamer} ~ ~ ~ 1 1
@@ -266,7 +266,7 @@ GIFT_EVENTS:
 # Put the list of actions directly under SHARE_EVENTS, nothing else.
 
 SHARE_EVENTS:
-  #test /tiktok test share exampleViewer exampleStreamer
+  #test /il tiktok test share exampleViewer exampleStreamer
   - RUN CONSOLE title {streamer} subtitle {"text":"shared the LIVE","color":"white"}
   - RUN CONSOLE title {streamer} title {"text":"{USER}","color":"aqua"}
   - RUN CONSOLE title {streamer} actionbar {"text":"{USER} has shared the LIVE!","color":"aqua"}

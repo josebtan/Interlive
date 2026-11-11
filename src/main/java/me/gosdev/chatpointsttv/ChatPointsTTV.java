@@ -1,13 +1,15 @@
 package me.gosdev.chatpointsttv;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
 import java.util.HashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
 
-import org.bstats.bukkit.Metrics;
-import org.bstats.charts.SingleLineChart;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -22,9 +24,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import me.gosdev.chatpointsttv.GUI.Menus;
 import me.gosdev.chatpointsttv.TikTok.TikTokClient;
-import me.gosdev.chatpointsttv.TikTok.TikTokCommandController;
 import me.gosdev.chatpointsttv.Twitch.TwitchClient;
-import me.gosdev.chatpointsttv.Twitch.TwitchCommandController;
 import me.gosdev.chatpointsttv.Utils.AccountsManager;
 import me.gosdev.chatpointsttv.Utils.FollowerLog;
 import me.gosdev.chatpointsttv.Utils.ProfileManager;
@@ -41,8 +41,6 @@ public class ChatPointsTTV extends JavaPlugin {
     private static TwitchClient twitch;
     private static TikTokClient tiktok;
     private CommandController cmdController;
-    private TwitchCommandController twitchCmdController;
-    private TikTokCommandController tikTokCmdController;
     private boolean firstRun = false;
 
     public static HashMap<String, String> locales;
@@ -53,15 +51,14 @@ public class ChatPointsTTV extends JavaPlugin {
 
     public static final Logger log = Bukkit.getLogger();
     public FileConfiguration config;
-    public Metrics metrics;
 
-    public static final String msgPrefix = ChatColor.LIGHT_PURPLE + "" + ChatColor.BOLD + "[ChatPointsTTV] " + ChatColor.WHITE + "" + ChatColor.RESET;
+    public static final String msgPrefix = ChatColor.LIGHT_PURPLE + "" + ChatColor.BOLD + "[Interlive] " + ChatColor.WHITE + "" + ChatColor.RESET;
 
     public static enum permissions {
-        BROADCAST("chatpointsttv.broadcast"),
-        MANAGE("chatpointsttv.manage"),
-        STREAMER("chatpointsttv.streamer"),
-        TARGET("chatpointsttv.target");
+        BROADCAST("interlive.broadcast"),
+        MANAGE("interlive.manage"),
+        STREAMER("interlive.streamer"),
+        TARGET("interlive.target");
 
         public final String permission_id;
 
@@ -167,30 +164,37 @@ public class ChatPointsTTV extends JavaPlugin {
         }
     }
 
+    /** Interlive used to be called ChatPointsTTV: the first time, copy the files of the old plugin folder (the old one is left untouched). */
+    private void migrateOldFolder() {
+        File oldFolder = new File(getDataFolder().getParentFile(), "ChatPointsTTV");
+        if (!oldFolder.isDirectory() || new File(getDataFolder(), "config.yml").exists()) return;
+
+        try (Stream<Path> files = Files.walk(oldFolder.toPath())) {
+            for (Path source : (Iterable<Path>) files::iterator) {
+                Path target = getDataFolder().toPath().resolve(oldFolder.toPath().relativize(source).toString());
+                if (Files.isDirectory(source)) {
+                    Files.createDirectories(target);
+                } else if (!Files.exists(target)) {
+                    Files.createDirectories(target.getParent());
+                    Files.copy(source, target);
+                }
+            }
+            log.info("Interlive: Your files from plugins/ChatPointsTTV (config, events, accounts and profiles) were copied to plugins/Interlive. The old folder was left untouched.");
+        } catch (IOException e) {
+            log.warning("Interlive: Couldn't copy your files from plugins/ChatPointsTTV: " + e.getMessage());
+        }
+    }
+
     @Override
     public void onEnable() {
         plugin = this;
+        migrateOldFolder();
         accounts = new AccountsManager();
         PluginManager pm = Bukkit.getServer().getPluginManager();
         ProfileManager.loadState();
         ProfileManager.clearCache();
 
-        if (metrics == null) metrics = new Metrics(this, 22873);
 
-        metrics.addCustomChart(new SingleLineChart("twitchModule", () -> {
-            if (twitch != null && twitch.isAccountConnected()) {
-                return 1;
-            } else {
-                return 0;
-            }
-        }));
-        metrics.addCustomChart(new SingleLineChart("tiktokModule", () -> {
-            if (tiktok != null && tiktok.isAccountConnected()) {
-                return 1;
-            } else {
-                return 0;
-            }
-        }));
         
         if (!plugin.getDataFolder().exists()) firstRun = true;
 
@@ -200,7 +204,7 @@ public class ChatPointsTTV extends JavaPlugin {
 
         logEvents = config.getBoolean("LOG_EVENTS", false);
         if (!config.contains("ENABLED_WORLDS")) {
-            log.info("ChatPointsTTV: ENABLED_WORLDS isn't in your config.yml, so events only work in the world \"world\". Add it to choose the worlds (use \"*\" for all of them).");
+            log.info("Interlive: ENABLED_WORLDS isn't in your config.yml, so events only work in the world \"world\". Add it to choose the worlds (use \"*\" for all of them).");
         }
         shouldMobsGlow = config.getBoolean("MOB_GLOW", false);
         alertMode = AlertMode.valueOf(config.getString("INGAME_ALERTS", "NONE").toUpperCase());
@@ -224,25 +228,13 @@ public class ChatPointsTTV extends JavaPlugin {
 
         if (cmdController == null) {
             cmdController = new CommandController();
-            this.getCommand("cpttv").setExecutor(cmdController);
-            this.getCommand("cpttv").setTabCompleter(cmdController);
-        }
-
-        if (twitchCmdController == null) {
-            twitchCmdController = new TwitchCommandController();
-            this.getCommand("twitch").setExecutor(twitchCmdController);
-            this.getCommand("twitch").setTabCompleter(twitchCmdController);
-        }
-
-        if (tikTokCmdController == null) {
-            tikTokCmdController = new TikTokCommandController();
-            this.getCommand("tiktok").setExecutor(tikTokCmdController);
-            this.getCommand("tiktok").setTabCompleter(tikTokCmdController);
+            this.getCommand("il").setExecutor(cmdController);
+            this.getCommand("il").setTabCompleter(cmdController);
         }
 
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             if (p.hasPermission(ChatPointsTTV.permissions.MANAGE.permission_id)) {
-                p.spigot().sendMessage(new TextComponent("ChatPointsTTV reloaded!"));
+                p.spigot().sendMessage(new TextComponent("Interlive reloaded!"));
             }
         }
 
@@ -262,8 +254,8 @@ public class ChatPointsTTV extends JavaPlugin {
             public void onPlayerJoin(PlayerJoinEvent player) {
                 if (!player.getPlayer().hasPermission(permissions.MANAGE.permission_id)) return;
                 if (firstRun) {
-                    TextComponent welcomeMsg = new TextComponent("  ------------ " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD  + "Welcome to ChatPointsTTV" + ChatColor.RESET + " ------------" + ChatColor.GRAY +
-                        "\nThanks for installing ChatPointsTTV!\nYou " + ChatColor.BOLD + "need to set up the configuration files " + ChatColor.RESET + ChatColor.GRAY + "in order to use the plugin.\nYou can take a look at the quick start guide ");
+                    TextComponent welcomeMsg = new TextComponent("  ------------ " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD  + "Welcome to Interlive" + ChatColor.RESET + " ------------" + ChatColor.GRAY +
+                        "\nThanks for installing Interlive!\nYou " + ChatColor.BOLD + "need to set up the configuration files " + ChatColor.RESET + ChatColor.GRAY + "in order to use the plugin.\nYou can take a look at the quick start guide ");
                     
                     TextComponent link = new TextComponent(ChatColor.DARK_PURPLE + "" + ChatColor.UNDERLINE + "here");
                     link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://gosdev.me/chatpointsttv/install"));
@@ -274,7 +266,7 @@ public class ChatPointsTTV extends JavaPlugin {
                     player.getPlayer().spigot().sendMessage(welcomeMsg);
                 }
                 if (!VersionCheck.runningLatest) {
-                    TextComponent updPrompt = new TextComponent(ChatColor.YELLOW + "ChatPointsTTV v" + VersionCheck.latestVersion + " has been released!\n" + ChatColor.YELLOW + "Click ");
+                    TextComponent updPrompt = new TextComponent(ChatColor.YELLOW + "Interlive v" + VersionCheck.latestVersion + " has been released!\n" + ChatColor.YELLOW + "Click ");
                     
                     TextComponent updBtn = new TextComponent(ChatColor.YELLOW + "" + ChatColor.UNDERLINE + "here");
                     updBtn.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to open in browser").create())); 
@@ -312,12 +304,12 @@ public class ChatPointsTTV extends JavaPlugin {
 
     public void reload(CommandSender p) {
         if (!isReloading.compareAndSet(false, true)) {
-            p.sendMessage(ChatColor.RED + "ChatPointsTTV is already reloading!");
+            p.sendMessage(ChatColor.RED + "Interlive is already reloading!");
             return;
         }
 
-        if (!p.equals(Bukkit.getConsoleSender())) p.sendMessage(ChatPointsTTV.msgPrefix + "Reloading ChatPointsTTV...");
-        ChatPointsTTV.log.info("Reloading ChatPointsTTV...");
+        if (!p.equals(Bukkit.getConsoleSender())) p.sendMessage(ChatPointsTTV.msgPrefix + "Reloading Interlive...");
+        ChatPointsTTV.log.info("Reloading Interlive...");
 
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
             onDisable();
@@ -328,7 +320,7 @@ public class ChatPointsTTV extends JavaPlugin {
                 }).get();
             } catch (InterruptedException e) {
             } catch (ExecutionException e) {
-                p.sendMessage(ChatColor.RED + "There was an error reloading ChatPointsTTV. Please check the server console.");
+                p.sendMessage(ChatColor.RED + "There was an error reloading Interlive. Please check the server console.");
                 e.printStackTrace();
             }
             

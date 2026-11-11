@@ -1,36 +1,43 @@
-name: ChatPointsTTV
-description: Twitch and TikTok integration for Streamers
+name: Interlive
+description: Connects Twitch and TikTok LIVEs with Minecraft, for several streamers at once
 version: ${project.version}
-author: GosDev
+authors: [GosDev, josebtan]
 website: ${project.url}
 main: 'me.gosdev.chatpointsttv.ChatPointsTTV'
 api-version: '1.13'
 
 commands:
-  cpttv:
-    description: Main command for ChatPointsTTV. Use "/cpttv help" to get a full list of commands.
-    usage: /cpttv <function>
-
-  twitch:
-    description: Manage ChatPointsTTV's Twitch module from this command. Use "/twitch help" to get a full list of commands.
-    usage: /twitch <function>
-    permission: chatpointsttv.manage
-
-  tiktok:
-    description: Manage ChatPointsTTV's TikTok module from this command. Use "/tiktok help" to get a full list of commands.
-    usage: /tiktok <function>
-    permission: chatpointsttv.manage
+  il:
+    description: Main command for Interlive. Use "/il help" to get a full list of commands.
+    usage: /il <function>
+    aliases: [interlive]
 
 permissions:
-  chatpointsttv.manage:
+  interlive.manage:
+    description: Admin. Every command and the admin menu.
     default: op
 
-  chatpointsttv.streamer:
-    description: Allows a streamer to use /cpttv menu to open the panel of their own account (admins get the admin menu instead).
+  interlive.streamer:
+    description: Allows a streamer to use /il menu to open the panel of their own account (admins get the admin menu instead).
     default: false
 
-  chatpointsttv.target:
+  interlive.target:
+    description: No longer used.
     default: false
 
-  chatpointsttv.broadcast:
+  interlive.broadcast:
+    description: No longer used.
     default: true
+
+  # Permissions of the plugin before it was renamed. They still work: they grant the new ones.
+  chatpointsttv.manage:
+    description: Deprecated. Same as interlive.manage.
+    default: false
+    children:
+      interlive.manage: true
+
+  chatpointsttv.streamer:
+    description: Deprecated. Same as interlive.streamer.
+    default: false
+    children:
+      interlive.streamer: true

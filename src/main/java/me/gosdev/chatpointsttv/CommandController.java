@@ -3,6 +3,7 @@ package me.gosdev.chatpointsttv;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Arrays;
 import java.util.List;
 
 import org.bukkit.Bukkit;
@@ -11,6 +12,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 
 import me.gosdev.chatpointsttv.GUI.Menus;
+import me.gosdev.chatpointsttv.TikTok.TikTokCommandController;
+import me.gosdev.chatpointsttv.Twitch.TwitchCommandController;
 import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
@@ -23,16 +26,21 @@ import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.permissions.PermissionAttachment;
 
 public class CommandController implements TabExecutor {
-    private final BaseComponent helpMsg = new ComponentBuilder("  ------------- " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "ChatPointsTTV Help" + ChatColor.RESET + " -------------\n" + 
-        ChatColor.GRAY + "Usage: " + Bukkit.getPluginCommand("cpttv").getUsage() + ChatColor.RESET + "\n" +
-        ChatColor.LIGHT_PURPLE + "/cpttv status: " + ChatColor.RESET + "Displays information about the plugin.\n" +
-        ChatColor.LIGHT_PURPLE + "/cpttv reload: " + ChatColor.RESET + "Restarts the plugin along with all modules and reloads configuration files.\n" +
-        ChatColor.LIGHT_PURPLE + "/cpttv menu: " + ChatColor.RESET + "Opens the menu: the admin menu (profiles, events, reload, tests and every streamer's panel), or the streamer's own panel for streamers." +
-        ChatColor.LIGHT_PURPLE + "/cpttv profile [name|reset|create] [streamer]: " + ChatColor.RESET + "Lists, assigns or creates event profiles (each streamer can use a different one).\n" +
-        ChatColor.LIGHT_PURPLE + "/cpttv set <player> <permission> [true|false|unset]: " + ChatColor.RESET + "Sets a ChatPointsTTV permission.\n" +
-        ChatColor.LIGHT_PURPLE + "/cpttv help: " + ChatColor.RESET + "Displays this help message.").create()[0];
+    private final BaseComponent helpMsg = new ComponentBuilder("  ------------- " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "Interlive Help" + ChatColor.RESET + " -------------\n" + 
+        ChatColor.GRAY + "Usage: " + "/il <function>" + ChatColor.RESET + "\n" +
+        ChatColor.LIGHT_PURPLE + "/il status: " + ChatColor.RESET + "Displays information about the plugin.\n" +
+        ChatColor.LIGHT_PURPLE + "/il reload: " + ChatColor.RESET + "Restarts the plugin along with all modules and reloads configuration files.\n" +
+        ChatColor.LIGHT_PURPLE + "/il menu: " + ChatColor.RESET + "Opens the menu: the admin menu (profiles, events, reload, tests and every streamer's panel), or the streamer's own panel for streamers." +
+        ChatColor.LIGHT_PURPLE + "/il profile [name|reset|create] [streamer]: " + ChatColor.RESET + "Lists, assigns or creates event profiles (each streamer can use a different one).\n" +
+        ChatColor.LIGHT_PURPLE + "/il twitch: " + ChatColor.RESET + "Manages the Twitch module. Use \"/il twitch help\" for its commands.\n" +
+        ChatColor.LIGHT_PURPLE + "/il tiktok: " + ChatColor.RESET + "Manages the TikTok module. Use \"/il tiktok help\" for its commands.\n" +
+        ChatColor.LIGHT_PURPLE + "/il set <player> <permission> [true|false|unset]: " + ChatColor.RESET + "Sets a Interlive permission.\n" +
+        ChatColor.LIGHT_PURPLE + "/il help: " + ChatColor.RESET + "Displays this help message.").create()[0];
 
     @Override
+    private final TwitchCommandController twitchController = new TwitchCommandController();
+    private final TikTokCommandController tiktokController = new TikTokCommandController();
+
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         ChatPointsTTV plugin = ChatPointsTTV.getPlugin();
         if (plugin.isReloading()) {
@@ -41,13 +49,19 @@ public class CommandController implements TabExecutor {
         } else if (!sender.hasPermission(ChatPointsTTV.permissions.MANAGE.permission_id)
             && !(args.length > 0 && args[0].equals("menu") && sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id))) {
             // Streamers can only use /cpttv menu
-            sender.sendMessage(ChatColor.RED + "You don't have permission to use this command." + (sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id) ? " Use /cpttv menu." : ""));
+            sender.sendMessage(ChatColor.RED + "You don't have permission to use this command." + (sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id) ? " Use /il menu." : ""));
             return true;
         } else if (args.length == 0) {
             help(sender);
             return true;
         } else {
             switch (args[0]) {
+                case "twitch":
+                    return twitchController.onCommand(sender, command, label, Arrays.copyOfRange(args, 1, args.length));
+
+                case "tiktok":
+                    return tiktokController.onCommand(sender, command, label, Arrays.copyOfRange(args, 1, args.length));
+
                 case "status":
                     status(sender);
                     return true;
@@ -77,7 +91,7 @@ public class CommandController implements TabExecutor {
                     return true;
 
                 default:
-                    sender.sendMessage(ChatColor.RED + "Unknown command: /cpttv " + args[0]);
+                    sender.sendMessage(ChatColor.RED + "Unknown command: /il " + args[0]);
                     help(sender);
                     return true;
             }
@@ -100,15 +114,15 @@ public class CommandController implements TabExecutor {
                     sender.sendMessage(ChatColor.GRAY + "  " + player + ": " + ChatColor.WHITE + ProfileManager.getProfileOfPlayer(player) + ChatColor.GRAY + (ProfileManager.hasOwnProfile(player) ? " (own)" : " (default)"));
                 }
             }
-            sender.sendMessage(ChatColor.GRAY + "/cpttv profile <name> [all|streamer]  -  use a profile (default, everyone or one streamer)");
-            sender.sendMessage(ChatColor.GRAY + "/cpttv profile reset <streamer>  -  make a streamer follow the default profile");
-            sender.sendMessage(ChatColor.GRAY + "/cpttv profile create <name>  -  create a profile from the default one");
+            sender.sendMessage(ChatColor.GRAY + "/il profile <name> [all|streamer]  -  use a profile (default, everyone or one streamer)");
+            sender.sendMessage(ChatColor.GRAY + "/il profile reset <streamer>  -  make a streamer follow the default profile");
+            sender.sendMessage(ChatColor.GRAY + "/il profile create <name>  -  create a profile from the default one");
             return;
         }
 
         if (args[1].equalsIgnoreCase("create")) {
             if (args.length != 3) {
-                sender.sendMessage(ChatColor.RED + "Usage: /cpttv profile create <name>");
+                sender.sendMessage(ChatColor.RED + "Usage: /il profile create <name>");
                 return;
             }
             String name = args[2];
@@ -122,7 +136,7 @@ public class CommandController implements TabExecutor {
             }
             try {
                 ProfileManager.create(name);
-                sender.sendMessage(ChatPointsTTV.msgPrefix + "Profile " + ChatColor.GREEN + name + ChatColor.WHITE + " created as a copy of the default one. Edit the files in plugins/ChatPointsTTV/" + ProfileManager.FOLDER + "/" + name + "/ and use it with /cpttv profile " + name + " <streamer>.");
+                sender.sendMessage(ChatPointsTTV.msgPrefix + "Profile " + ChatColor.GREEN + name + ChatColor.WHITE + " created as a copy of the default one. Edit the files in plugins/Interlive/" + ProfileManager.FOLDER + "/" + name + "/ and use it with /il profile " + name + " <streamer>.");
             } catch (IOException e) {
                 sender.sendMessage(ChatColor.RED + "Couldn't create the profile: " + e.getMessage());
                 e.printStackTrace();
@@ -132,7 +146,7 @@ public class CommandController implements TabExecutor {
 
         if (args[1].equalsIgnoreCase("reset")) {
             if (args.length != 3) {
-                sender.sendMessage(ChatColor.RED + "Usage: /cpttv profile reset <streamer>");
+                sender.sendMessage(ChatColor.RED + "Usage: /il profile reset <streamer>");
                 return;
             }
             String player = ProfileManager.resolveStreamer(args[2]);
@@ -177,7 +191,7 @@ public class CommandController implements TabExecutor {
     }
 
     private void status(CommandSender p) {
-        BaseComponent msg = new TextComponent("  ----------  " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD  + "ChatPointsTTV Status" + ChatColor.RESET + " ----------\n");
+        BaseComponent msg = new TextComponent("  ----------  " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD  + "Interlive Status" + ChatColor.RESET + " ----------\n");
         
         TextComponent updButton = new TextComponent("\n" + ChatColor.GRAY +  "  → " + ChatColor.GREEN + ChatColor.UNDERLINE + "Update Available!");
         updButton.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to open in browser").create())); 
@@ -214,12 +228,12 @@ public class CommandController implements TabExecutor {
         msg.addExtra(twitchStatus);
         msg.addExtra(tiktokStatus);
 
-        TextComponent reloadBtn = new TextComponent(ChatColor.GREEN + "" + ChatColor.BOLD + "[⟳]" + ChatColor.RESET + ChatColor.GREEN + " Reload ChatPointsTTV");
-        reloadBtn.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to reload ChatPointsTTV.").create()));
-        reloadBtn.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/cpttv reload"));
+        TextComponent reloadBtn = new TextComponent(ChatColor.GREEN + "" + ChatColor.BOLD + "[⟳]" + ChatColor.RESET + ChatColor.GREEN + " Reload Interlive");
+        reloadBtn.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to reload Interlive.").create()));
+        reloadBtn.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/il reload"));
 
         TextComponent docsBtn = new TextComponent(ChatColor.LIGHT_PURPLE + "" + ChatColor.BOLD + "[📖]" + ChatColor.RESET + ChatColor.LIGHT_PURPLE + " Open Documentation");
-        docsBtn.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to open ChatPointsTTV's documentation in your web browser.").create()));
+        docsBtn.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to open Interlive's documentation in your web browser.").create()));
         docsBtn.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://gosdev.me/chatpointsttv/config/"));
 
         msg.addExtra("\n\n");
@@ -268,7 +282,7 @@ public class CommandController implements TabExecutor {
 
         if (targetName.equals("@a")) {
             for (Player p : Bukkit.getOnlinePlayers()) {
-                setAttachment(p, "chatpointsttv." + perm, state);
+                setAttachment(p, "interlive." + perm, state);
             }
         } else {
             Player target = Bukkit.getPlayer(targetName);
@@ -276,7 +290,7 @@ public class CommandController implements TabExecutor {
                 sender.sendMessage(ChatColor.RED + "Couldn't find player " + targetName + ".");
                 return;
             }
-            setAttachment(target, "chatpointsttv." + perm, state);
+            setAttachment(target, "interlive." + perm, state);
         }
 
         sender.sendMessage(ChatColor.GREEN + "Permission has been set successfully!");
@@ -306,7 +320,18 @@ public class CommandController implements TabExecutor {
             return result;
         }
 
+        if (args.length >= 2 && args[0].equalsIgnoreCase("twitch")) {
+            List<String> completions = twitchController.onTabComplete(sender, command, alias, Arrays.copyOfRange(args, 1, args.length));
+            return completions != null ? completions : result;
+        }
+        if (args.length >= 2 && args[0].equalsIgnoreCase("tiktok")) {
+            List<String> completions = tiktokController.onTabComplete(sender, command, alias, Arrays.copyOfRange(args, 1, args.length));
+            return completions != null ? completions : result;
+        }
+
         if (args.length == 1) {
+            available.add("twitch");
+            available.add("tiktok");
             available.add("help");
             available.add("reload");
             available.add("status");
@@ -338,7 +363,7 @@ public class CommandController implements TabExecutor {
                 }
             } else if (args.length == 3) {
                 for (ChatPointsTTV.permissions p : ChatPointsTTV.permissions.values()) {
-                    available.add(p.permission_id.replace("chatpointsttv.", ""));
+                    available.add(p.permission_id.replace("interlive.", ""));
                 }
             } else if (args.length == 4) {
                 available.add("true");

@@ -24,7 +24,7 @@ public class Event {
                 customMsg = cmds.get(i).replaceFirst("CUSTOM_MSG " , "");
 
                 if (customMsg.isBlank()) {
-                    ChatPointsTTV.log.severe("ChatPointsTTV: CUSTOM_MSG is blank. Falling back to default string.");
+                    ChatPointsTTV.log.severe("Interlive: CUSTOM_MSG is blank. Falling back to default string.");
                     customMsg = null;
                 }
             } else {

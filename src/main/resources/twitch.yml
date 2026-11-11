@@ -1,4 +1,4 @@
-# Take a look at the documentation website for more information on this config file: https://gosdev.me/chatpointsttv/config/#tiktokyml
+# Documentation of the original project (most of it still applies) for more information on this config file: https://gosdev.me/chatpointsttv/config/#tiktokyml
 #
 # ----------------------------------------------------------------------------------
 #  PROFILES (several event configurations)
@@ -6,16 +6,16 @@
 #  This file is the "default" profile. You can have more sets of events (for example one
 #  for survival and one for each minigame). The profiles are shared by all streamers, but
 #  each streamer can use a different one:
-#      /cpttv profile create <name>       Copies the default twitch.yml and tiktok.yml to
-#                                         plugins/ChatPointsTTV/profiles/<name>/
-#      /cpttv profile <name> <streamer>   Makes one streamer use that profile (a linked channel
+#      /il profile create <name>       Copies the default twitch.yml and tiktok.yml to
+#                                         plugins/Interlive/profiles/<name>/
+#      /il profile <name> <streamer>   Makes one streamer use that profile (a linked channel
 #                                         or their Minecraft player name)
-#      /cpttv profile <name>              Sets the default profile (for streamers without their own)
-#      /cpttv profile <name> all          Makes every streamer use that profile
-#      /cpttv profile reset <streamer>    Makes a streamer follow the default profile again
-#      /cpttv menu                        Menu: admins get the admin menu (profiles, events, reload, tests
+#      /il profile <name>              Sets the default profile (for streamers without their own)
+#      /il profile <name> all          Makes every streamer use that profile
+#      /il profile reset <streamer>    Makes a streamer follow the default profile again
+#      /il menu                        Menu: admins get the admin menu (profiles, events, reload, tests
 #                                         for every streamer); streamers get the panel of their own account
-#                                         (they need the chatpointsttv.streamer permission)
+#                                         (they need the interlive.streamer permission)
 #  Each profile is a complete copy of this file, so edit the files inside its folder.
 #  If a profile has no twitch.yml, nothing happens for this platform while it is in use.
 #  Settings that affect the whole module (like the API key) are read from the default profile.

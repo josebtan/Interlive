@@ -24,17 +24,17 @@ import net.md_5.bungee.api.chat.TextComponent;
 
 public class TikTokCommandController implements TabExecutor {
 
-    private final BaseComponent helpMsg = new ComponentBuilder("  ---------- " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "ChatPointsTTV TikTok Help" + ChatColor.RESET + " ----------\n" + 
-    ChatColor.GRAY + "Usage: " + Bukkit.getPluginCommand("tiktok").getUsage() + ChatColor.RESET + "\n" +
-    ChatColor.LIGHT_PURPLE + "/tiktok accounts: " + ChatColor.RESET + "Manage linked accounts.\n" +
-    ChatColor.LIGHT_PURPLE + "/tiktok link <username> [player]: " + ChatColor.RESET + "Use this command to connect to a TikTok LIVE. The streamer is you, or the Minecraft player you specify.\n" +
-    ChatColor.LIGHT_PURPLE + "/tiktok unlink [username]: " + ChatColor.RESET + "Disconnects from a user's LIVE. If a username is not provided all accounts will be disconencted.\n" +
-    ChatColor.LIGHT_PURPLE + "/tiktok status: " + ChatColor.RESET + "Displays information about the plugin and the TikTok Module.\n" +
-    ChatColor.LIGHT_PURPLE + "/tiktok start: " + ChatColor.RESET + "Starts the TikTok Module and logs in to any saved accounts.\n" +
-    ChatColor.LIGHT_PURPLE + "/tiktok stop: " + ChatColor.RESET + "Stops the TikTok Module. All incoming events will be ignored.\n" +
-    ChatColor.LIGHT_PURPLE + "/tiktok reload: " + ChatColor.RESET + "Restarts the plugin and reloads configuration files.\n" + 
-    ChatColor.LIGHT_PURPLE + "/tiktok test <type> <...>: " + ChatColor.RESET + "Mocks an event.\n" +
-    ChatColor.LIGHT_PURPLE + "/tiktok help: " + ChatColor.RESET + "Displays this help message.").create()[0];
+    private final BaseComponent helpMsg = new ComponentBuilder("  ---------- " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "Interlive TikTok Help" + ChatColor.RESET + " ----------\n" + 
+    ChatColor.GRAY + "Usage: " + "/il tiktok <function>" + ChatColor.RESET + "\n" +
+    ChatColor.LIGHT_PURPLE + "/il tiktok accounts: " + ChatColor.RESET + "Manage linked accounts.\n" +
+    ChatColor.LIGHT_PURPLE + "/il tiktok link <username> [player]: " + ChatColor.RESET + "Use this command to connect to a TikTok LIVE. The streamer is you, or the Minecraft player you specify.\n" +
+    ChatColor.LIGHT_PURPLE + "/il tiktok unlink [username]: " + ChatColor.RESET + "Disconnects from a user's LIVE. If a username is not provided all accounts will be disconencted.\n" +
+    ChatColor.LIGHT_PURPLE + "/il tiktok status: " + ChatColor.RESET + "Displays information about the plugin and the TikTok Module.\n" +
+    ChatColor.LIGHT_PURPLE + "/il tiktok start: " + ChatColor.RESET + "Starts the TikTok Module and logs in to any saved accounts.\n" +
+    ChatColor.LIGHT_PURPLE + "/il tiktok stop: " + ChatColor.RESET + "Stops the TikTok Module. All incoming events will be ignored.\n" +
+    ChatColor.LIGHT_PURPLE + "/il tiktok reload: " + ChatColor.RESET + "Restarts the plugin and reloads configuration files.\n" + 
+    ChatColor.LIGHT_PURPLE + "/il tiktok test <type> <...>: " + ChatColor.RESET + "Mocks an event.\n" +
+    ChatColor.LIGHT_PURPLE + "/il tiktok help: " + ChatColor.RESET + "Displays this help message.").create()[0];
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
@@ -62,7 +62,7 @@ public class TikTokCommandController implements TabExecutor {
 
             case "link":
                 if (args.length < 2 || args.length > 3) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /tiktok link <username> [player]");
+                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok link <username> [player]");
                     return true;
                 }
                 link(sender, args[1], args.length == 3 ? args[2] : null);
@@ -70,7 +70,7 @@ public class TikTokCommandController implements TabExecutor {
 
             case "unlink":
                 if (args.length < 1 || args.length > 2) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /tiktok unlink [username]");
+                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok unlink [username]");
                     return true;
                 }
                 unlink(sender, args.length == 2 ? Optional.of(args[1]) : Optional.empty());
@@ -82,7 +82,7 @@ public class TikTokCommandController implements TabExecutor {
             
             case "test":
                 if (args.length < 4) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /tiktok test <type> ...");
+                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test <type> ...");
                     return true;
                 }
                 test(sender, args);
@@ -93,7 +93,7 @@ public class TikTokCommandController implements TabExecutor {
                 return true;
 
             default:
-                sender.sendMessage(ChatColor.RED + "Unknown command: /tiktok " + args[0]);
+                sender.sendMessage(ChatColor.RED + "Unknown command: /il tiktok " + args[0]);
                 help(sender);
                 return false;
         }
@@ -119,7 +119,7 @@ public class TikTokCommandController implements TabExecutor {
         if (!sender.equals(Bukkit.getConsoleSender())){
             TextComponent docsTip = new TextComponent("" + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "\nTip: " + ChatColor.RESET + ChatColor.GRAY + "Check out ");
 
-            TextComponent link = new TextComponent("" + ChatColor.GRAY  + ChatColor.ITALIC + "" + ChatColor.UNDERLINE + "ChatPointsTTV's website");
+            TextComponent link = new TextComponent("" + ChatColor.GRAY  + ChatColor.ITALIC + "" + ChatColor.UNDERLINE + "Interlive's website");
             link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://gosdev.me/chatpointsttv/commands/tiktok"));
             link.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to open in browser").create()));
             docsTip.addExtra(link);
@@ -147,7 +147,7 @@ public class TikTokCommandController implements TabExecutor {
                 if (account.isBlank()) continue;
                 BaseComponent deleteButton = new ComponentBuilder(ChatColor.RED + "  [❌]").create()[0];
                 deleteButton.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to unlink this LIVE").create()));
-                deleteButton.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tiktok unlink " + account));
+                deleteButton.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/il tiktok unlink " + account));
                 msg.addExtra(deleteButton);
                 msg.addExtra(new TextComponent("  @" + account + "\n"));
             }
@@ -159,7 +159,7 @@ public class TikTokCommandController implements TabExecutor {
 
         TextComponent footer;
         if (sender.equals(Bukkit.getConsoleSender())) {
-            footer = new TextComponent(ChatColor.ITALIC + "\nTo unlink a LIVE, use /tiktok unlink <username>\nTo add a LIVE, use /tiktok link <username>");
+            footer = new TextComponent(ChatColor.ITALIC + "\nTo unlink a LIVE, use /il tiktok unlink <username>\nTo add a LIVE, use /il tiktok link <username>");
         } else {
             footer = TikTokButtonComponents.accountLink();
             if (!accounts.isEmpty()) {
@@ -195,7 +195,7 @@ public class TikTokCommandController implements TabExecutor {
         }
 
         Bukkit.getScheduler().runTaskAsynchronously(ChatPointsTTV.getPlugin(), () -> {
-            sender.sendMessage("Reloading ChatPointsTTV...");
+            sender.sendMessage("Reloading Interlive...");
             ChatPointsTTV.getTikTok().stop(sender);
 
             try {
@@ -252,7 +252,7 @@ public class TikTokCommandController implements TabExecutor {
         }
 
         BaseComponent msg = new ComponentBuilder(
-            "  ---------- " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "ChatPointsTTV TikTok Status" + ChatColor.RESET + " ----------\n" +
+            "  ---------- " + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "Interlive TikTok Status" + ChatColor.RESET + " ----------\n" +
             ChatColor.LIGHT_PURPLE + "Plugin version: " + ChatColor.RESET + "v" + plugin.getDescription().getVersion() + "\n" +
             ChatColor.LIGHT_PURPLE + "Listened LIVEs: " + ChatColor.RESET + strChannels + "\n" + 
             "\n"
@@ -306,7 +306,7 @@ public class TikTokCommandController implements TabExecutor {
         switch (cmdInput[1].toLowerCase()) {
             case "follow":
                 if (cmdInput.length != 4) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /tiktok test follow <chatter> <host>");
+                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
                     return;
                 }
 
@@ -319,7 +319,7 @@ public class TikTokCommandController implements TabExecutor {
 
             case "like":
                 if (cmdInput.length != 5) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /tiktok test follow <chatter> <host>");
+                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
                     return;
                 }
 
@@ -338,7 +338,7 @@ public class TikTokCommandController implements TabExecutor {
             case "gift":
                 cmdInput = LocalizationUtils.parseQuotes(cmdInput);
                 if (cmdInput.length != 6) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /tiktok test follow <chatter> <host>");
+                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
                     return;
                 }
 
@@ -364,7 +364,7 @@ public class TikTokCommandController implements TabExecutor {
             
             case "share":
                 if (cmdInput.length != 4) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /tiktok test follow <chatter> <host>");
+                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
                     return;
                 }
 

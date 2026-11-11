@@ -79,7 +79,7 @@ public class StreamerUtils {
         if (last != null && now - last < 60000) return;
         lastWorldNotice.put(streamer.getUniqueId(), now);
 
-        ChatPointsTTV.log.info("ChatPointsTTV: Ignoring events for " + streamer.getName() + " because they are in the world \"" + streamer.getWorld().getName() + "\", which isn't in ENABLED_WORLDS (config.yml).");
+        ChatPointsTTV.log.info("Interlive: Ignoring events for " + streamer.getName() + " because they are in the world \"" + streamer.getWorld().getName() + "\", which isn't in ENABLED_WORLDS (config.yml).");
     }
 
     /**

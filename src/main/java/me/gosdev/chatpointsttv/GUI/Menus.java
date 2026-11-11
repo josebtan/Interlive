@@ -166,7 +166,7 @@ public class Menus implements Listener {
 
     private static final String[] NEW_PROFILE_HINT = {
         ChatColor.GRAY + "Copy the default files into a new profile:",
-        ChatColor.WHITE + "/cpttv profile create <name>",
+        ChatColor.WHITE + "/il profile create <name>",
         ChatColor.GRAY + "then edit profiles/<name>/ in the plugin folder."
     };
 
@@ -175,7 +175,7 @@ public class Menus implements Listener {
     // ------------------------------------------------------------------------------------------
 
     public static void openMain(Player p) {
-        MenuHolder h = create(MenuType.MAIN, 27, "ChatPointsTTV Admin", null);
+        MenuHolder h = create(MenuType.MAIN, 27, "Interlive Admin", null);
 
         set(h, 10, item(Material.BOOKSHELF, ChatColor.GOLD + "Profiles",
             ChatColor.GRAY + "Default: " + ChatColor.WHITE + ProfileManager.getDefaultProfile(),
@@ -295,8 +295,8 @@ public class Menus implements Listener {
 
         if (slot == 0) {
             set(h, 22, item(Material.BARRIER, ChatColor.RED + "No linked channels",
-                ChatColor.GRAY + "Link one with " + ChatColor.WHITE + "/tiktok link <channel> [player]",
-                ChatColor.GRAY + "or " + ChatColor.WHITE + "/twitch link"), null);
+                ChatColor.GRAY + "Link one with " + ChatColor.WHITE + "/il tiktok link <channel> [player]",
+                ChatColor.GRAY + "or " + ChatColor.WHITE + "/il twitch link"), null);
         }
 
         set(h, 49, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openMain(p));
@@ -321,7 +321,7 @@ public class Menus implements Listener {
                 return;
             }
         }
-        p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "You aren't linked as a streamer. Ask an admin to link your channel to you with /tiktok link <channel> " + p.getName() + " (or /twitch link while you're in the game).");
+        p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "You aren't linked as a streamer. Ask an admin to link your channel to you with /il tiktok link <channel> " + p.getName() + " (or /il twitch link while you're in the game).");
     }
 
     public static void openStreamerPanel(Player p, String subject) {
@@ -430,8 +430,8 @@ public class Menus implements Listener {
 
         if (slot == 9) {
             set(h, 22, item(Material.BARRIER, ChatColor.RED + "No linked channels",
-                ChatColor.GRAY + "Link one with " + ChatColor.WHITE + "/tiktok link <channel> [player]",
-                ChatColor.GRAY + "or " + ChatColor.WHITE + "/twitch link"), null);
+                ChatColor.GRAY + "Link one with " + ChatColor.WHITE + "/il tiktok link <channel> [player]",
+                ChatColor.GRAY + "or " + ChatColor.WHITE + "/il twitch link"), null);
         }
 
         set(h, 49, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openMain(p));
@@ -517,8 +517,8 @@ public class Menus implements Listener {
 
         if (targets.isEmpty()) {
             set(h, 13, item(Material.BARRIER, ChatColor.RED + "No linked channels",
-                ChatColor.GRAY + "Link one with " + ChatColor.WHITE + "/tiktok link <channel> [player]",
-                ChatColor.GRAY + "or " + ChatColor.WHITE + "/twitch link"), null);
+                ChatColor.GRAY + "Link one with " + ChatColor.WHITE + "/il tiktok link <channel> [player]",
+                ChatColor.GRAY + "or " + ChatColor.WHITE + "/il twitch link"), null);
         }
 
         for (int i = 0; i < targets.size() && i < 18; i++) {
@@ -615,7 +615,7 @@ public class Menus implements Listener {
         String cmd;
 
         if (platform == Platforms.TIKTOK) {
-            String base = "tiktok test ";
+            String base = "il tiktok test ";
             switch (type.toString()) {
                 case "FOLLOW": cmd = base + "follow " + viewer + " " + channel; break;
                 case "SHARE": cmd = base + "share " + viewer + " " + channel; break;
@@ -624,7 +624,7 @@ public class Menus implements Listener {
                 default: return;
             }
         } else {
-            String base = "twitch test ";
+            String base = "il twitch test ";
             switch (type.toString()) {
                 case "FOLLOW": cmd = base + "follow " + viewer + " " + channel; break;
                 case "CHANNEL_POINTS": cmd = base + "channelpoints " + viewer + " " + channel + " \"" + key + "\""; break;

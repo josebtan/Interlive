@@ -132,7 +132,7 @@ public class ProfileManager {
         String name = ChatPointsTTV.getAccountsManager().getState("profile", DEFAULT);
         String resolved = resolve(name);
         if (resolved == null) {
-            ChatPointsTTV.log.warning("ChatPointsTTV: The default profile \"" + name + "\" doesn't exist. Using the \"" + DEFAULT + "\" profile.");
+            ChatPointsTTV.log.warning("Interlive: The default profile \"" + name + "\" doesn't exist. Using the \"" + DEFAULT + "\" profile.");
             return DEFAULT;
         }
         return resolved;
@@ -183,7 +183,7 @@ public class ProfileManager {
                 ChatPointsTTV.getPlugin().saveResource(fileName, false);
             }
             if (!file.exists()) {
-                ChatPointsTTV.log.warning("ChatPointsTTV: Profile \"" + profile + "\" has no " + fileName + ". No events will be handled for that platform while it is in use.");
+                ChatPointsTTV.log.warning("Interlive: Profile \"" + profile + "\" has no " + fileName + ". No events will be handled for that platform while it is in use.");
                 return new YamlConfiguration();
             }
             return YamlConfiguration.loadConfiguration(file);
@@ -266,7 +266,7 @@ public class ProfileManager {
     public static void setDefaultProfile(CommandSender sender, String name, boolean clearOverrides) {
         String profile = resolve(name);
         if (profile == null) {
-            sender.sendMessage(ChatColor.RED + "Profile \"" + name + "\" doesn't exist. Use /cpttv profile to see the available ones.");
+            sender.sendMessage(ChatColor.RED + "Profile \"" + name + "\" doesn't exist. Use /il profile to see the available ones.");
             return;
         }
         if (profile.equals(getDefaultProfile()) && !clearOverrides) {
@@ -289,7 +289,7 @@ public class ProfileManager {
     public static void setStreamerProfile(CommandSender sender, String player, String name) {
         String profile = name == null ? null : resolve(name);
         if (name != null && profile == null) {
-            sender.sendMessage(ChatColor.RED + "Profile \"" + name + "\" doesn't exist. Use /cpttv profile to see the available ones.");
+            sender.sendMessage(ChatColor.RED + "Profile \"" + name + "\" doesn't exist. Use /il profile to see the available ones.");
             return;
         }
         if (profile == null ? !hasOwnProfile(player) : (profile.equals(getProfileOfPlayer(player)) && hasOwnProfile(player))) {

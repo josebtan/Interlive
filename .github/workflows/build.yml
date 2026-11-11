@@ -24,5 +24,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          JAR=$(ls target/ChatPointsTTV-*.jar | grep -v original | head -1)
-          gh release create "build-${{ github.run_number }}" "$JAR" --title "Build ${{ github.run_number }}" --notes "Streamer mode build" --target "${{ github.sha }}"
+          JAR=$(ls target/Interlive-*.jar | grep -v original | head -1)
+          gh release create "build-${{ github.run_number }}" "$JAR" --title "Build ${{ github.run_number }}" --notes "Interlive build" --target "${{ github.sha }}"

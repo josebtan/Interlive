@@ -105,7 +105,7 @@ public class AccountsManager {
         try {
             accounts.save(accountsFile);
         } catch (IOException e) {
-            ChatPointsTTV.log.severe("ChatPointsTTV: There was an issue saving account session credentials.");
+            ChatPointsTTV.log.severe("Interlive: There was an issue saving account session credentials.");
         }
     }
 }

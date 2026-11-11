@@ -1,5 +1,5 @@
-# This is the configuration file for ChatPointsTTV. For a fresh copy of this file, go to https://github.com/GospelBG/ChatPointsTTV/blob/master/src/main/resources/config.yml
-# For more information about how to use the plugin's configuration files, refer to the plugin documentation site at https://gosdev.me/chatpointsttv/config
+# This is the configuration file for Interlive, a fork of ChatPointsTTV by GosDev.
+# The documentation of the original project still applies to most of it: https://gosdev.me/chatpointsttv/config
 
 # If true, the plugin will automatically start the Twitch/TikTok client.
 ENABLE_TWITCH: true
@@ -18,7 +18,7 @@ ENABLED_WORLDS:
 
 # Whether stream chat messages should show up on the in-game chat.
 # Each streamer is independent: their chat, in-game alerts and event actions only affect their own Minecraft player.
-# The streamer of each channel is the player that links the account in-game (/twitch link, /tiktok link <username> [player]).
+# The streamer of each channel is the player that links the account in-game (/il twitch link, /il tiktok link <username> [player]).
 # This is stored in the "accounts" file. If no player was saved, the player named like the channel is used.
 # If a streamer has no online player, their events are ignored. Actions without an explicit target player (and RUN TARGET / SHUFFLE ALL) also apply to the streamer only.
 SHOW_CHAT: true

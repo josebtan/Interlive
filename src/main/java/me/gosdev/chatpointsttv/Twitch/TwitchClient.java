@@ -378,8 +378,8 @@ public class TwitchClient {
                 account.getAccessToken(),
                 account.getUserId(),
                 CustomReward.builder()
-                    .title("ChatPointsTTV Reward (" + uID.toString() + ")")
-                    .prompt("This reward was created by ChatPointsTTV and its redemptions will be managed automatically.")
+                    .title("Interlive Reward (" + uID.toString() + ")")
+                    .prompt("This reward was created by Interlive and its redemptions will be managed automatically.")
                     .isEnabled(false)
                     .cost(1)
                     .build())
@@ -578,7 +578,7 @@ public class TwitchClient {
         String[] loggers = {
             "io.github.xanthic",
             "com.netflix.config",
-            "me.gosdev.chatpointsttv.libraries.twitch4j"
+            "me.gosdev.interlive.libraries.twitch4j"
         };
 
         try {

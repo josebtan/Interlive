@@ -1,24 +1,24 @@
-<img src="icon.png" alt="ChatPointsTTV icon" style="width: 3vw; float: left"/>
+<img src="icon.png" alt="Interlive icon" style="width: 3vw; float: left"/>
 
-<h1>ChatPointsTTV - Streamer Edition</h1>
+<h1>Interlive</h1>
 
-> **Unofficial fork** of [ChatPointsTTV 3.1](https://github.com/GospelBG/ChatPointsTTV) by GosDev. It is not affiliated with, endorsed or supported by the original author. For the official plugin, use the [original repository](https://github.com/GospelBG/ChatPointsTTV).
+> **Interlive is an unofficial fork of [ChatPointsTTV 3.1](https://github.com/GospelBG/ChatPointsTTV) by GosDev**, renamed and extended for servers with several streamers. It is not affiliated with, endorsed or supported by the original author. For the original plugin, use the [original repository](https://github.com/GospelBG/ChatPointsTTV).
 
 ## About the original project
 
-ChatPointsTTV is a Spigot plugin that connects a Twitch channel or a TikTok LIVE with a Minecraft server. You set up what happens in the game when something happens on the stream (follows, subscriptions, cheers, raids, channel point rewards, likes, gifts, shares...): spawn mobs, give items, apply effects or run any command. See the [documentation website](https://gosdev.me/chatpointsttv/install/) for the basics, which also apply to this fork.
+ChatPointsTTV is a Spigot plugin that connects a Twitch channel or a TikTok LIVE with a Minecraft server. You set up what happens in the game when something happens on the stream (follows, subscriptions, cheers, raids, channel point rewards, likes, gifts, shares...): spawn mobs, give items, apply effects or run any command. The [documentation of the original project](https://gosdev.me/chatpointsttv/install/) covers the basics, and most of it also applies to Interlive.
 
-## What this fork changes
+## What Interlive changes
 
-This fork is made for servers where **several streamers play at the same time** and share one set of event rules, each one being fully independent from the others.
+Interlive is made for servers where **several streamers play at the same time** and share one set of event rules, each one being fully independent from the others.
 
 ### Independent streamers
 
 - The stream chat, the in-game alerts and the event actions only reach the streamer whose channel triggered them. Before, they went to every player with a permission.
 - Each channel is linked to its Minecraft player when you link the account, and it is saved in the `accounts` file:
-  - `/twitch link`: the player running the command is the streamer.
-  - `/tiktok link <channel> [player]`: the player running the command, or the one given.
-  - Without a saved link, the player named like the channel is used. Linked accounts keep working: just link them again (`/tiktok link <channel> <player>`) or add the `streamers` section to `accounts`.
+  - `/il twitch link`: the player running the command is the streamer.
+  - `/il tiktok link <channel> [player]`: the player running the command, or the one given.
+  - Without a saved link, the player named like the channel is used. Accounts that were already linked keep working: link them again (`/il tiktok link <channel> <player>`) or add the `streamers` section to `accounts`.
 - Actions without a target player (and `RUN TARGET`, `SHUFFLE ALL`) affect the streamer of the event only.
 - If the streamer isn't online, the event is ignored (and logged in the console).
 
@@ -29,17 +29,17 @@ This fork is made for servers where **several streamers play at the same time** 
 
 ### Event profiles
 
-- A profile is a complete set of event files (`tiktok.yml` and `twitch.yml`). Your current files are the `default` profile; others live in `plugins/ChatPointsTTV/profiles/<name>/`.
+- A profile is a complete set of event files (`tiktok.yml` and `twitch.yml`). Your current files are the `default` profile; others live in `plugins/Interlive/profiles/<name>/`.
 - The list of profiles is shared, but **each streamer can have a different one active** (survival, a minigame, another minigame...). Streamers without their own use the default profile.
 - A profile also brings its own `MOB_GLOW`, `DISPLAY_NAME_ON_MOB`, `INGAME_ALERTS` and `CHAT_BLACKLIST`.
 - TikTok applies a profile change right away; the Twitch module restarts to apply it.
 
-### In-game menus (`/cpttv menu`)
+### In-game menus (`/il menu`)
 
 One command, two menus depending on the permissions:
 
-- **Admin menu** (`chatpointsttv.manage`): profiles for everyone or per streamer, events on/off for everyone, start/stop the TikTok and Twitch modules, reload the plugin, test any streamer's events, and the control panel of each streamer.
-- **Streamer menu** (`chatpointsttv.streamer`): the panel of the streamer's own account only: choose their profile, switch their own events on/off, test their events, restart their connection.
+- **Admin menu** (`interlive.manage`): profiles for everyone or per streamer, events on/off for everyone, start/stop the TikTok and Twitch modules, reload the plugin, test any streamer's events, and the control panel of each streamer.
+- **Streamer menu** (`interlive.streamer`): the panel of the streamer's own account only: choose their profile, switch their own events on/off, test their events, restart their connection.
 
 The test menu lists the events configured in the profile in use and fires them with your name as the viewer.
 
@@ -52,6 +52,10 @@ The test menu lists the events configured in the profile in use and fires them w
 - The default `tiktok.yml` is a fully documented example that only uses vanilla commands and every tag. `twitch.yml` and `config.yml` explain the new options too.
 - Settings that affect a whole module (like the EulerStream API key) are read from the default profile.
 
+### One command
+
+Everything is under `/il` (alias `/interlive`), including `/il twitch ...` and `/il tiktok ...`. The old `/cpttv`, `/twitch` and `/tiktok` commands no longer exist, so they can't clash with other plugins.
+
 ### Fixes
 
 - `SOUND` ignored its target player.
@@ -62,29 +66,35 @@ The test menu lists the events configured in the profile in use and fires them w
 
 | Command | What it does |
 | --- | --- |
-| `/cpttv menu` | Opens the admin menu, or the streamer's own panel for streamers |
-| `/cpttv profile` | Lists the profiles and the one each streamer uses |
-| `/cpttv profile <name>` | Sets the default profile |
-| `/cpttv profile <name> <streamer>` | Sets the profile of one streamer (a linked channel or their player name) |
-| `/cpttv profile <name> all` | Sets the profile for everyone, resetting individual choices |
-| `/cpttv profile reset <streamer>` | Makes a streamer follow the default profile again |
-| `/cpttv profile create <name>` | Creates a profile as a copy of the default one |
-| `/tiktok link <channel> [player]` | Links a TikTok LIVE and its streamer |
+| `/il menu` | Opens the admin menu, or the streamer's own panel for streamers |
+| `/il profile` | Lists the profiles and the one each streamer uses |
+| `/il profile <name>` | Sets the default profile |
+| `/il profile <name> <streamer>` | Sets the profile of one streamer (a linked channel or their player name) |
+| `/il profile <name> all` | Sets the profile for everyone, resetting individual choices |
+| `/il profile reset <streamer>` | Makes a streamer follow the default profile again |
+| `/il profile create <name>` | Creates a profile as a copy of the default one |
+| `/il tiktok link <channel> [player]` | Links a TikTok LIVE and its streamer |
+| `/il twitch link` | Links a Twitch channel to the player running the command |
+| `/il help` | Lists every command |
 
 | Permission | Use |
 | --- | --- |
-| `chatpointsttv.manage` | Admin: every command and the admin menu |
-| `chatpointsttv.streamer` | New: `/cpttv menu` for the streamer's own panel (`/cpttv set <player> streamer true`) |
-| `chatpointsttv.target`, `chatpointsttv.broadcast` | No longer used |
+| `interlive.manage` | Admin: every command and the admin menu (default: operators) |
+| `interlive.streamer` | `/il menu` for the streamer's own panel (`/il set <player> streamer true`) |
+| `interlive.target`, `interlive.broadcast` | No longer used |
 
-## Upgrading from ChatPointsTTV 3.1
+The permissions of ChatPointsTTV (`chatpointsttv.manage` and `chatpointsttv.streamer`) still work: they grant the new ones.
 
-1. Replace the jar and restart. Your `config.yml`, `tiktok.yml`, `twitch.yml` and `accounts` keep working (they become the default profile).
-2. Link each streamer to their player (see above).
-3. Add `ENABLED_WORLDS` to your `config.yml` if your main world isn't called `world`. Until then, events only work in `world`.
-4. Review your events: actions without a target now affect the streamer of the event, and you can use `{streamer}` instead of a fixed player name.
+## Upgrading from ChatPointsTTV
 
-The plugin keeps the version number 3.1. It is built against the Spigot API 1.13.1, like the original.
+1. Remove the ChatPointsTTV jar and add the Interlive one. Don't run both: they would connect to the same streams twice.
+2. On the first start, Interlive copies `plugins/ChatPointsTTV` (config, events, `accounts` and profiles) to `plugins/Interlive`. The old folder is left untouched. Your `tiktok.yml` and `twitch.yml` become the default profile.
+3. Link each streamer to their player (see above).
+4. Add `ENABLED_WORLDS` to your `config.yml` if your main world isn't called `world`. Until then, events only work in `world`.
+5. Review your events: actions without a target now affect the streamer of the event, and you can use `{streamer}` instead of a fixed player name.
+6. Update scripts and permission groups that use `/cpttv`, `/twitch` or `/tiktok`.
+
+Interlive is built against the Spigot API 1.13.1, like the original. It has no update checker and doesn't send usage statistics.
 
 ## Building
 
@@ -92,7 +102,7 @@ Pushes to the `streamer-mode` branch are built by GitHub Actions and published a
 
 ## Status
 
-Beta. Everything compiles and was reviewed, but the multi-streamer features haven't been tested on a live server with simultaneous streamers yet. Please report any problem in the issues.
+Beta (1.0.0-beta). Everything compiles and was reviewed, but the multi-streamer features haven't been tested on a live server with simultaneous streamers yet. Please report any problem in the issues.
 
 ## Credits and license
 
