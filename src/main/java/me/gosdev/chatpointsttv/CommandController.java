@@ -37,10 +37,10 @@ public class CommandController implements TabExecutor {
         ChatColor.LIGHT_PURPLE + "/il set <player> <permission> [true|false|unset]: " + ChatColor.RESET + "Sets a Interlive permission.\n" +
         ChatColor.LIGHT_PURPLE + "/il help: " + ChatColor.RESET + "Displays this help message.").create()[0];
 
-    @Override
     private final TwitchCommandController twitchController = new TwitchCommandController();
     private final TikTokCommandController tiktokController = new TikTokCommandController();
 
+    @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         ChatPointsTTV plugin = ChatPointsTTV.getPlugin();
         if (plugin.isReloading()) {

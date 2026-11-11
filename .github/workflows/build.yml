@@ -19,7 +19,9 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Build
-        run: mvn -B -DskipTests package
+        run: |
+          set -o pipefail
+          mvn -B -DskipTests package 2>&1 | tee build.log || { grep -E "ERROR" build.log | head -30 | sed 's/^/::error::/'; exit 1; }
       - name: Publish jar as release
         env:
           GH_TOKEN: ${{ github.token }}
