@@ -41,19 +41,38 @@ One command, two menus depending on the permissions:
 - **Admin menu** (`interlive.manage`):
   - **Streamers**: every registered streamer with their channels and live status. Click one to open their individual menu. It also has the buttons to start or stop the TikTok and Twitch modules.
   - **Events**: the list of event configurations. Create new ones (a copy of the default), rename, delete, choose the default one or use one for everyone, and switch the events of every streamer on or off.
-  - **Modes**: reserved for a future feature.
+  - **Modes**: what is running in each mode, with buttons to stop them.
   - **Restart**: restarts the whole plugin.
 - **Streamer menu** (`interlive.streamer`): the individual menu of the streamer's own account only:
   - **Live status**: online or offline, with each channel.
-  - **Events**: on/off, the list of event configurations to choose from, and a test menu. Streamers can't create, rename or delete configurations: that is up to the admins.
-  - **Modes**: reserved for a future feature.
+  - **Events**: on/off, the list of event configurations to choose from, the worlds where their events work, and a test menu. Streamers can't create, rename or delete configurations: that is up to the admins.
+  - **Modes**: the activities they can do (Diamond Search), to configure, start and stop.
   - **Restart connection**: reconnects the streamer's TikTok LIVE (and restarts the Twitch module if they have a Twitch channel).
 
 Admins can open the individual menu of any streamer. The test menu lists the events of the configuration in use and fires them with your name as the viewer. Names for new or renamed configurations are typed in the chat.
 
 ### Worlds
 
-`ENABLED_WORLDS` in `config.yml` sets where events work (default: `world`; `"*"` allows every world). An event only happens if the streamer is in one of them. The stream chat isn't affected.
+`ENABLED_WORLDS` in `config.yml` is the default list of worlds where events work (default: `world`; `"*"` allows every world). **Each streamer can choose their own worlds** in their menu (Events > Worlds). An event only happens if the streamer is in one of their worlds. The stream chat isn't affected.
+
+### Modes
+
+A mode is an interactive activity a streamer can do, started from the menu (Modes). Each mode is a module with its own configuration file in `plugins/Interlive/modes/`, its own menu, and its own actions for the events:
+
+```
+MODE {mode name} {action} [arguments]
+```
+
+The actions are ignored if the mode isn't running for the streamer.
+
+**Diamond Search** (`diamond-search`):
+- The streamer sets a goal of diamonds to find, and starts it from the menu.
+- A boss bar shows the progress. Every diamond ore the streamer mines adds one.
+- While it's on, the streamer mines instantly.
+- The viewers can interact through the events:
+  - `MODE diamond-search progress +3`: adds to the progress (a negative number removes).
+  - `MODE diamond-search vein [blocks]`: turns the blocks the streamer is looking at into a diamond vein.
+- When the goal is reached it shows a title, can run commands (e.g. give a reward) and stops. Everything is configurable in `modes/diamond-search.yml`.
 
 ### Configuration
 

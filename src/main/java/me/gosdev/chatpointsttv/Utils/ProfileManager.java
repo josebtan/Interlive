@@ -80,6 +80,15 @@ public class ProfileManager {
         ChatPointsTTV.getAccountsManager().setState("streamer-events." + playerKey(player), enabled);
     }
 
+    /** Worlds chosen by a streamer (player name) for their events, or null if they follow the default list. */
+    public static List<String> getStreamerWorlds(String player) {
+        return ChatPointsTTV.getAccountsManager().getStreamerWorlds(playerKey(player));
+    }
+
+    public static void setStreamerWorlds(String player, List<String> worlds) {
+        ChatPointsTTV.getAccountsManager().setStreamerWorlds(playerKey(player), worlds);
+    }
+
     private static File dataFolder() {
         return ChatPointsTTV.getPlugin().getDataFolder();
     }

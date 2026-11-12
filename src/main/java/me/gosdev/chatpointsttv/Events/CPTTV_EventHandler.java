@@ -26,6 +26,7 @@ import me.gosdev.chatpointsttv.Actions.EffectAction;
 import me.gosdev.chatpointsttv.Actions.FreezeAction;
 import me.gosdev.chatpointsttv.Actions.GiveAction;
 import me.gosdev.chatpointsttv.Actions.InvShuffleAction;
+import me.gosdev.chatpointsttv.Actions.ModeAction;
 import me.gosdev.chatpointsttv.Actions.RunCmdAction;
 import me.gosdev.chatpointsttv.Actions.SoundAction;
 import me.gosdev.chatpointsttv.Actions.SpawnAction;
@@ -36,6 +37,7 @@ import me.gosdev.chatpointsttv.Platforms;
 import me.gosdev.chatpointsttv.TikTok.TikTokEventType;
 import me.gosdev.chatpointsttv.Twitch.Channel;
 import me.gosdev.chatpointsttv.Twitch.TwitchEventType;
+import me.gosdev.chatpointsttv.Modes.ModeManager;
 import me.gosdev.chatpointsttv.Utils.LocalizationUtils;
 import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import me.gosdev.chatpointsttv.Utils.RandomTag;
@@ -79,7 +81,7 @@ public class CPTTV_EventHandler {
             if (!ProfileManager.areEventsEnabledFor(streamer.getName())) return;
 
             // Events only work in the worlds listed in ENABLED_WORLDS (config.yml)
-            if (!StreamerUtils.isWorldEnabled(streamer.getWorld())) {
+            if (!StreamerUtils.isWorldEnabled(streamer.getName(), streamer.getWorld())) {
                 StreamerUtils.noticeDisabledWorld(streamer);
                 return;
             }
@@ -299,6 +301,17 @@ public class CPTTV_EventHandler {
                                 }
                             }
                             action = new TntAction(Integer.parseInt(parts[1]), Optional.ofNullable(fuseTime), Optional.ofNullable(target));
+                            break;
+                        case "MODE": // MODE {MODE NAME} {ACTION} [ARGUMENTS]: interaction with the mode the streamer is doing
+                            if (parts.length < 3) {
+                                notifyFailure(parts[0], errorStr + "Usage: MODE {MODE NAME} {ACTION} [ARGUMENTS]");
+                                continue;
+                            }
+                            if (ModeManager.get(parts[1]) == null) {
+                                notifyFailure(parts[0], errorStr + "Unknown mode \"" + parts[1] + "\".");
+                                continue;
+                            }
+                            action = new ModeAction(streamer, parts[1], parts[2], java.util.Arrays.copyOfRange(parts, 3, parts.length));
                             break;
                         case "WAIT":
                             try {

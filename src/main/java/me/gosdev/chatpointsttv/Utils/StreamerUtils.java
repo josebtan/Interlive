@@ -64,9 +64,15 @@ public class StreamerUtils {
         return config.getStringList("ENABLED_WORLDS");
     }
 
-    /** Whether events work in a world. A "*" in ENABLED_WORLDS allows every world. */
-    public static boolean isWorldEnabled(World world) {
-        for (String name : getEnabledWorlds()) {
+    /** Worlds where the events of a streamer (player name) work: their own list, or the default one (ENABLED_WORLDS). */
+    public static List<String> getEnabledWorlds(String player) {
+        List<String> own = ProfileManager.getStreamerWorlds(player);
+        return own != null ? own : getEnabledWorlds();
+    }
+
+    /** Whether the events of a streamer work in a world. A "*" in the list allows every world. */
+    public static boolean isWorldEnabled(String player, World world) {
+        for (String name : getEnabledWorlds(player)) {
             if (name.equals("*") || name.equalsIgnoreCase(world.getName())) return true;
         }
         return false;
@@ -79,7 +85,7 @@ public class StreamerUtils {
         if (last != null && now - last < 60000) return;
         lastWorldNotice.put(streamer.getUniqueId(), now);
 
-        ChatPointsTTV.log.info("Interlive: Ignoring events for " + streamer.getName() + " because they are in the world \"" + streamer.getWorld().getName() + "\", which isn't in ENABLED_WORLDS (config.yml).");
+        ChatPointsTTV.log.info("Interlive: Ignoring events for " + streamer.getName() + " because they are in the world \"" + streamer.getWorld().getName() + "\", which isn't in the enabled worlds of this streamer (ENABLED_WORLDS in config.yml, or the list they chose in the menu).");
     }
 
     /**

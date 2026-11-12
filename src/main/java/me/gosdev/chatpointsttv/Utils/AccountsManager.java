@@ -106,6 +106,18 @@ public class AccountsManager {
         save();
     }
 
+    /** Worlds where a streamer's events work (key = lowercase player name), or null if they follow the default list. */
+    public List<String> getStreamerWorlds(String key) {
+        String path = "state.streamer-worlds." + key;
+        return accounts.isList(path) ? accounts.getStringList(path) : null;
+    }
+
+    /** Saves the worlds of a streamer. A null list removes their choice. */
+    public void setStreamerWorlds(String key, List<String> worlds) {
+        accounts.set("state.streamer-worlds." + key, worlds);
+        save();
+    }
+
     public void clearStreamerProfiles() {
         accounts.set("state.streamers", null);
         save();

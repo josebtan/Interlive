@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -32,6 +33,9 @@ import me.gosdev.chatpointsttv.ChatPointsTTV;
 import me.gosdev.chatpointsttv.Events.CPTTV_EventHandler;
 import me.gosdev.chatpointsttv.Events.Event;
 import me.gosdev.chatpointsttv.Events.EventType;
+import me.gosdev.chatpointsttv.Modes.DiamondSearchMode;
+import me.gosdev.chatpointsttv.Modes.Mode;
+import me.gosdev.chatpointsttv.Modes.ModeManager;
 import me.gosdev.chatpointsttv.Platforms;
 import me.gosdev.chatpointsttv.TikTok.TikTokClient;
 import me.gosdev.chatpointsttv.TikTok.TikTokEventType;
@@ -49,7 +53,7 @@ import net.md_5.bungee.api.ChatColor;
  * events (their configuration, on/off and tests), the modes (future) and restarting their connection.
  */
 public class Menus implements Listener {
-    private enum MenuType { MAIN, STREAMERS, EVENTS_ADMIN, PROFILE_ACTIONS, CONFIRM_DELETE, PANEL, EVENTS, PROFILE_CHOICE, TEST_STREAMERS, TEST_EVENTS }
+    private enum MenuType { MAIN, STREAMERS, EVENTS_ADMIN, PROFILE_ACTIONS, CONFIRM_DELETE, ADMIN_MODES, PANEL, EVENTS, WORLDS, MODES, MODE_MENU, PROFILE_CHOICE, TEST_STREAMERS, TEST_EVENTS }
 
     private static class MenuHolder implements InventoryHolder {
         private final MenuType type;
@@ -193,10 +197,6 @@ public class Menus implements Listener {
         }
     }
 
-    private static ItemStack modesItem() {
-        return item(Material.COMPARATOR, ChatColor.GRAY + "Modes", ChatColor.DARK_GRAY + "Active mode: -", "", ChatColor.YELLOW + "Coming soon");
-    }
-
     // ------------------------------------------------------------------------------------------
     //  Entry point
     // ------------------------------------------------------------------------------------------
@@ -246,7 +246,14 @@ public class Menus implements Listener {
             ChatColor.YELLOW + "Click to manage the configurations"),
             t -> openAdminEvents(p));
 
-        set(h, 14, modesItem(), null);
+        int runningModes = 0;
+        for (Mode mode : ModeManager.getModes()) runningModes += mode.getActiveStreamers().size();
+        set(h, 14, item(Material.COMPARATOR, ChatColor.LIGHT_PURPLE + "Modes",
+            ChatColor.GRAY + "Interactive activities for the streamers.",
+            ChatColor.GRAY + "Running now: " + ChatColor.WHITE + runningModes,
+            "",
+            ChatColor.YELLOW + "Click to open"),
+            t -> openAdminModes(p));
 
         set(h, 16, item(Material.REPEATER, ChatColor.GREEN + "Restart",
             ChatColor.GRAY + "Restarts the whole plugin: every",
@@ -513,7 +520,7 @@ public class Menus implements Listener {
         liveLore.add("");
         liveLore.add(ChatColor.GRAY + "Player: " + (online != null ? ChatColor.GREEN + "online" : ChatColor.RED + "offline"));
         if (online != null) {
-            boolean enabled = StreamerUtils.isWorldEnabled(online.getWorld());
+            boolean enabled = StreamerUtils.isWorldEnabled(subject, online.getWorld());
             liveLore.add(ChatColor.GRAY + "World: " + ChatColor.WHITE + online.getWorld().getName() + (enabled ? ChatColor.GREEN + " (events work)" : ChatColor.RED + " (events ignored)"));
         }
         liveLore.add("");
@@ -530,7 +537,12 @@ public class Menus implements Listener {
         set(h, 12, item(Material.BOOKSHELF, ChatColor.WHITE + "Events: " + onOff(eventsOn), eventsLore.toArray(new String[0])),
             t -> openStreamerEvents(p, subject));
 
-        set(h, 14, modesItem(), null);
+        Mode activeMode = online != null ? ModeManager.getActiveMode(online) : null;
+        set(h, 14, item(Material.COMPARATOR, ChatColor.WHITE + "Modes",
+            ChatColor.GRAY + "Active mode: " + (activeMode != null ? ChatColor.AQUA + activeMode.getName() : ChatColor.DARK_GRAY + "-"),
+            "",
+            ChatColor.YELLOW + "Click to open"),
+            t -> openModes(p, subject));
 
         set(h, 16, item(Material.REPEATER, ChatColor.GREEN + "Restart connection",
             ChatColor.GRAY + "Reconnects the TikTok LIVE of this",
@@ -550,11 +562,11 @@ public class Menus implements Listener {
         open(p, h);
     }
 
-    /** Events of a streamer: their configuration, switching them on/off, and testing them. */
+    /** Events of a streamer: their configuration, switching them on/off, the worlds where they work, and testing them. */
     public static void openStreamerEvents(Player p, String subject) {
         MenuHolder h = create(MenuType.EVENTS, 27, "Events: " + subject, subject);
 
-        set(h, 11, item(Material.BOOKSHELF, ChatColor.GOLD + "Event configurations",
+        set(h, 10, item(Material.BOOKSHELF, ChatColor.GOLD + "Event configurations",
             ChatColor.GRAY + "In use: " + ChatColor.WHITE + ProfileManager.getProfileOfPlayer(subject) + ChatColor.GRAY + (ProfileManager.hasOwnProfile(subject) ? " (own)" : " (default)"),
             "",
             ChatColor.YELLOW + "Click to choose another one"),
@@ -567,13 +579,20 @@ public class Menus implements Listener {
         if (!ProfileManager.eventsEnabled) toggleLore.add(ChatColor.RED + "Events are switched off for everyone.");
         toggleLore.add("");
         toggleLore.add(ChatColor.YELLOW + "Click to switch");
-        set(h, 13, item(eventsOn ? Material.LIME_DYE : Material.GRAY_DYE, ChatColor.WHITE + "Events: " + onOff(eventsOn), toggleLore.toArray(new String[0])),
+        set(h, 12, item(eventsOn ? Material.LIME_DYE : Material.GRAY_DYE, ChatColor.WHITE + "Events: " + onOff(eventsOn), toggleLore.toArray(new String[0])),
             t -> {
                 ProfileManager.setEventsEnabledFor(subject, !eventsOn);
                 openStreamerEvents(p, subject);
             });
 
-        set(h, 15, item(Material.TNT, ChatColor.AQUA + "Test events",
+        set(h, 14, item(Material.GRASS_BLOCK, ChatColor.GREEN + "Worlds",
+            ChatColor.GRAY + "Where the events work: " + ChatColor.WHITE + String.join(", ", StreamerUtils.getEnabledWorlds(subject)),
+            ChatColor.GRAY + (ProfileManager.getStreamerWorlds(subject) != null ? "(chosen by this streamer)" : "(default list)"),
+            "",
+            ChatColor.YELLOW + "Click to choose the worlds"),
+            t -> openStreamerWorlds(p, subject));
+
+        set(h, 16, item(Material.TNT, ChatColor.AQUA + "Test events",
             ChatColor.GRAY + "Triggers the events of the configuration",
             ChatColor.GRAY + "in use as if they were real.",
             "",
@@ -581,6 +600,221 @@ public class Menus implements Listener {
             t -> openTestStreamers(p, subject));
 
         set(h, 22, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openStreamerPanel(p, subject));
+        open(p, h);
+    }
+
+    /** The worlds where the events of a streamer work. Each streamer has their own list; without one, the default (ENABLED_WORLDS) is used. */
+    public static void openStreamerWorlds(Player p, String subject) {
+        MenuHolder h = create(MenuType.WORLDS, 54, "Worlds: " + subject, subject);
+        boolean own = ProfileManager.getStreamerWorlds(subject) != null;
+        List<World> worlds = Bukkit.getWorlds();
+
+        for (int i = 0; i < worlds.size() && i < 45; i++) {
+            World world = worlds.get(i);
+            boolean enabled = StreamerUtils.isWorldEnabled(subject, world);
+
+            Material icon;
+            switch (world.getEnvironment()) {
+                case NETHER: icon = Material.NETHERRACK; break;
+                case THE_END: icon = Material.END_STONE; break;
+                default: icon = Material.GRASS_BLOCK;
+            }
+
+            set(h, i, item(icon, (enabled ? ChatColor.GREEN : ChatColor.RED) + world.getName(),
+                ChatColor.GRAY + "Events " + (enabled ? ChatColor.GREEN + "work here" : ChatColor.RED + "are ignored here"),
+                "",
+                ChatColor.YELLOW + "Click to switch"),
+                t -> {
+                    toggleWorld(subject, world);
+                    openStreamerWorlds(p, subject);
+                });
+        }
+
+        set(h, 46, item(Material.NETHER_STAR, ChatColor.AQUA + "Every world",
+            ChatColor.GRAY + "The events work in all of them.",
+            "",
+            ChatColor.YELLOW + "Click to use it"),
+            t -> {
+                ProfileManager.setStreamerWorlds(subject, new ArrayList<>(Arrays.asList("*")));
+                openStreamerWorlds(p, subject);
+            });
+
+        if (own) {
+            set(h, 47, item(Material.COMPASS, ChatColor.AQUA + "Follow the default worlds",
+                ChatColor.GRAY + "Default: " + ChatColor.WHITE + String.join(", ", StreamerUtils.getEnabledWorlds()),
+                "",
+                ChatColor.YELLOW + "Click to use them"),
+                t -> {
+                    ProfileManager.setStreamerWorlds(subject, null);
+                    openStreamerWorlds(p, subject);
+                });
+        }
+
+        set(h, 49, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openStreamerEvents(p, subject));
+        open(p, h);
+    }
+
+    private static void toggleWorld(String subject, World world) {
+        List<String> current = new ArrayList<>(StreamerUtils.getEnabledWorlds(subject));
+        if (current.contains("*")) { // Every world: write them down so one can be removed
+            current.clear();
+            for (World each : Bukkit.getWorlds()) current.add(each.getName());
+        }
+
+        boolean removed = current.removeIf(name -> name.equalsIgnoreCase(world.getName()));
+        if (!removed) current.add(world.getName());
+        ProfileManager.setStreamerWorlds(subject, current);
+    }
+
+    // ------------------------------------------------------------------------------------------
+    //  Modes (interactive activities)
+    // ------------------------------------------------------------------------------------------
+
+    /** The modes a streamer can do. */
+    public static void openModes(Player p, String subject) {
+        MenuHolder h = create(MenuType.MODES, 27, "Modes: " + subject, subject);
+        Player target = Bukkit.getPlayerExact(subject);
+
+        int slot = 10;
+        for (Mode mode : ModeManager.getModes()) {
+            if (slot > 16) break;
+            boolean active = target != null && mode.isActive(target);
+            set(h, slot, item(mode.getIcon(), ChatColor.AQUA + mode.getName(),
+                ChatColor.GRAY + mode.getDescription(),
+                "",
+                ChatColor.GRAY + "Status: " + (active ? ChatColor.GREEN + "running" : ChatColor.DARK_GRAY + "stopped"),
+                "",
+                ChatColor.YELLOW + "Click to open"),
+                t -> openMode(p, subject, mode));
+            slot++;
+        }
+
+        set(h, 22, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openStreamerPanel(p, subject));
+        open(p, h);
+    }
+
+    private static void openMode(Player p, String subject, Mode mode) {
+        if (mode instanceof DiamondSearchMode) openDiamondSearch(p, subject, (DiamondSearchMode) mode);
+        else openModes(p, subject);
+    }
+
+    public static void openDiamondSearch(Player p, String subject, DiamondSearchMode mode) {
+        MenuHolder h = create(MenuType.MODE_MENU, 36, "Diamond Search: " + subject, subject);
+        Player target = Bukkit.getPlayerExact(subject);
+        boolean active = target != null && mode.isActive(target);
+        int goal = target != null ? mode.getGoal(target) : mode.getDefaultGoal();
+
+        List<String> status = new ArrayList<>();
+        status.add(ChatColor.GRAY + "Status: " + (active ? ChatColor.GREEN + "running" : ChatColor.RED + "stopped"));
+        if (active) status.add(ChatColor.GRAY + "Progress: " + ChatColor.WHITE + mode.getProgress(target) + "/" + goal);
+        if (target == null) status.add(ChatColor.RED + "The streamer must be online.");
+        status.add("");
+        status.add(ChatColor.YELLOW + "Click to refresh");
+        set(h, 4, item(Material.DIAMOND, ChatColor.AQUA + "Diamond Search", status.toArray(new String[0])), t -> openDiamondSearch(p, subject, mode));
+
+        int[] steps = {-10, -1, 1, 10};
+        int[] slots = {10, 11, 15, 16};
+        for (int i = 0; i < steps.length; i++) {
+            int step = steps[i];
+            set(h, slots[i], item(step < 0 ? Material.RED_CONCRETE : Material.LIME_CONCRETE,
+                (step < 0 ? ChatColor.RED : ChatColor.GREEN) + (step > 0 ? "+" : "") + step,
+                ChatColor.GRAY + "Changes the goal."),
+                t -> {
+                    Player streamer = Bukkit.getPlayerExact(subject);
+                    if (streamer == null) {
+                        p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + subject + " must be online.");
+                        return;
+                    }
+                    mode.setGoal(streamer, mode.getGoal(streamer) + step);
+                    openDiamondSearch(p, subject, mode);
+                });
+        }
+
+        set(h, 13, item(Material.DIAMOND_ORE, ChatColor.GOLD + "Goal: " + ChatColor.WHITE + goal + " diamonds",
+            ChatColor.GRAY + "How many diamonds the streamer has to find.",
+            "",
+            ChatColor.YELLOW + "Click to type the goal in the chat"),
+            t -> prompt(p, "Type the number of diamonds to find.", answer -> {
+                Player streamer = Bukkit.getPlayerExact(subject);
+                try {
+                    int number = Integer.parseInt(answer);
+                    if (streamer == null) p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + subject + " must be online.");
+                    else mode.setGoal(streamer, number);
+                } catch (NumberFormatException e) {
+                    p.sendMessage(ChatColor.RED + "\"" + answer + "\" isn't a number.");
+                }
+                openDiamondSearch(p, subject, mode);
+            }, () -> openDiamondSearch(p, subject, mode)));
+
+        if (active) {
+            set(h, 20, item(Material.SPONGE, ChatColor.YELLOW + "Reset progress",
+                ChatColor.GRAY + "Sets the progress back to 0.",
+                "",
+                ChatColor.YELLOW + "Click to reset"),
+                t -> {
+                    mode.reset(target);
+                    openDiamondSearch(p, subject, mode);
+                });
+        }
+
+        if (target == null) {
+            set(h, 22, item(Material.GRAY_DYE, ChatColor.GRAY + "Start", ChatColor.RED + "The streamer must be online."), null);
+        } else if (active) {
+            set(h, 22, item(Material.RED_CONCRETE, ChatColor.RED + "Stop",
+                ChatColor.GRAY + "Ends the activity and removes the bar.",
+                "",
+                ChatColor.YELLOW + "Click to stop"),
+                t -> {
+                    mode.stop(target);
+                    openDiamondSearch(p, subject, mode);
+                });
+        } else {
+            set(h, 22, item(Material.LIME_CONCRETE, ChatColor.GREEN + "Start",
+                ChatColor.GRAY + "Shows the progress bar and gives the",
+                ChatColor.GRAY + "streamer instant mining.",
+                "",
+                ChatColor.YELLOW + "Click to start"),
+                t -> {
+                    mode.start(target);
+                    openDiamondSearch(p, subject, mode);
+                });
+        }
+
+        set(h, 31, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openModes(p, subject));
+        open(p, h);
+    }
+
+    /** Admin: what is running in each mode. */
+    public static void openAdminModes(Player p) {
+        MenuHolder h = create(MenuType.ADMIN_MODES, 27, "Modes", null);
+
+        int slot = 10;
+        for (Mode mode : ModeManager.getModes()) {
+            if (slot > 15) break;
+            List<String> active = mode.getActiveStreamers();
+            set(h, slot, item(mode.getIcon(), ChatColor.AQUA + mode.getName(),
+                ChatColor.GRAY + mode.getDescription(),
+                "",
+                ChatColor.GRAY + "Running for: " + (active.isEmpty() ? ChatColor.DARK_GRAY + "nobody" : ChatColor.WHITE + String.join(", ", active)),
+                "",
+                ChatColor.YELLOW + "Click to stop it for everyone"),
+                active.isEmpty() ? null : t -> {
+                    mode.stopAll();
+                    openAdminModes(p);
+                });
+            slot++;
+        }
+
+        set(h, 16, item(Material.BARRIER, ChatColor.RED + "Stop every mode",
+            ChatColor.GRAY + "Stops all the activities of all the streamers.",
+            "",
+            ChatColor.YELLOW + "Click to stop"),
+            t -> {
+                ModeManager.stopAll();
+                openAdminModes(p);
+            });
+
+        set(h, 22, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openMain(p));
         open(p, h);
     }
 
@@ -659,7 +893,7 @@ public class Menus implements Listener {
             lore.add(ChatColor.GRAY + "Configuration: " + ChatColor.WHITE + ProfileManager.getProfileFor(target.platform, target.channel));
             if (!online) lore.add(ChatColor.RED + "Events are ignored while they're offline.");
             else if (!ProfileManager.areEventsEnabledFor(target.player)) lore.add(ChatColor.RED + "Their events are switched off.");
-            else if (!StreamerUtils.isWorldEnabled(streamerPlayer.getWorld())) lore.add(ChatColor.RED + "Events are ignored in their world (" + streamerPlayer.getWorld().getName() + ").");
+            else if (!StreamerUtils.isWorldEnabled(target.player, streamerPlayer.getWorld())) lore.add(ChatColor.RED + "Events are ignored in their world (" + streamerPlayer.getWorld().getName() + ").");
             lore.add("");
             lore.add(ChatColor.YELLOW + "Click to choose an event");
 

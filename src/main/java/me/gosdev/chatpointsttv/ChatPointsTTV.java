@@ -23,6 +23,7 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import me.gosdev.chatpointsttv.GUI.Menus;
+import me.gosdev.chatpointsttv.Modes.ModeManager;
 import me.gosdev.chatpointsttv.TikTok.TikTokClient;
 import me.gosdev.chatpointsttv.Twitch.TwitchClient;
 import me.gosdev.chatpointsttv.Utils.AccountsManager;
@@ -248,6 +249,7 @@ public class ChatPointsTTV extends JavaPlugin {
         VersionCheck.check();
 
         pm.registerEvents(new Menus(), this); // In-game menus (/cpttv menu)
+        ModeManager.init(this); // Modes (interactive activities for the streamers)
 
         pm.registerEvents(new Listener() {
             @EventHandler
@@ -283,6 +285,7 @@ public class ChatPointsTTV extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        ModeManager.shutdown(); // Stops every mode and removes their boss bars
         if (twitch != null) twitch.stop(Bukkit.getConsoleSender());
         if (tiktok != null) tiktok.stop(Bukkit.getConsoleSender());
         FollowerLog.stop();

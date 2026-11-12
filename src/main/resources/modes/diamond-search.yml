@@ -1,0 +1,83 @@
+# ==================================================================================
+#  INTERLIVE - DIAMOND SEARCH
+# ==================================================================================
+#  A mode (an interactive activity) for the streamers. It is started from /il menu > Modes.
+#
+#  The streamer sets a goal of diamonds to find. A boss bar shows the progress and every
+#  diamond ore they mine adds one. While the mode is on, the streamer mines instantly.
+#  The viewers can interact through the events (tiktok.yml / twitch.yml):
+#      MODE diamond-search progress +3       Adds 3 to the progress (use a negative number to remove)
+#      MODE diamond-search vein [blocks]     Turns the blocks the streamer is looking at into a diamond vein
+#  These actions are ignored if the mode isn't active for the streamer.
+#  Text can use color codes (&a, &b...) and {CURRENT}, {GOAL} and {streamer}.
+#  Changes apply after /il reload.
+
+# Goal of diamonds. Each streamer can change theirs from the menu before starting.
+GOAL: 10
+MIN_GOAL: 1
+MAX_GOAL: 1000
+
+# The streamer mines instantly while the mode is on.
+INSTA_MINING: true
+
+# Boss bar. Colors: BLUE, GREEN, PINK, PURPLE, RED, WHITE, YELLOW.
+# Styles: SOLID, SEGMENTED_6, SEGMENTED_10, SEGMENTED_12, SEGMENTED_20.
+BOSSBAR_TITLE: "&bDiamond Search &7- &f{CURRENT}&7/&f{GOAL}"
+BOSSBAR_COLOR: BLUE
+BOSSBAR_COMPLETE_TITLE: "&aDiamond Search - goal reached! &f{CURRENT}&7/&f{GOAL}"
+BOSSBAR_COMPLETE_COLOR: GREEN
+BOSSBAR_STYLE: SOLID
+
+# Diamond vein: how many blocks it has (by default), how far the streamer can be looking,
+# and which blocks it can replace. Anything else (builds, chests...) is never touched.
+VEIN_SIZE: 6
+VEIN_MAX_DISTANCE: 50
+VEIN_REPLACEABLE:
+  - STONE
+  - GRANITE
+  - DIORITE
+  - ANDESITE
+  - DEEPSLATE
+  - TUFF
+  - CALCITE
+  - DIRT
+  - COARSE_DIRT
+  - PODZOL
+  - GRASS_BLOCK
+  - GRAVEL
+  - SAND
+  - RED_SAND
+  - SANDSTONE
+  - RED_SANDSTONE
+  - COBBLESTONE
+  - MOSSY_COBBLESTONE
+  - COBBLED_DEEPSLATE
+  - NETHERRACK
+  - BASALT
+  - BLACKSTONE
+  - END_STONE
+  - TERRACOTTA
+  - CLAY
+  - COAL_ORE
+  - IRON_ORE
+  - COPPER_ORE
+  - GOLD_ORE
+  - REDSTONE_ORE
+  - LAPIS_ORE
+  - EMERALD_ORE
+  - DEEPSLATE_COAL_ORE
+  - DEEPSLATE_IRON_ORE
+  - DEEPSLATE_COPPER_ORE
+  - DEEPSLATE_GOLD_ORE
+  - DEEPSLATE_REDSTONE_ORE
+  - DEEPSLATE_LAPIS_ORE
+  - DEEPSLATE_EMERALD_ORE
+
+# When the goal is reached: a title, optional commands run by the console, and stopping the mode.
+COMPLETE_TITLE: "&aGoal reached!"
+COMPLETE_SUBTITLE: "&f{GOAL} diamonds found"
+# Example: - give {streamer} minecraft:diamond_block 1
+COMPLETE_COMMANDS: []
+STOP_ON_COMPLETE: true
+# Seconds the boss bar stays after reaching the goal, before the mode stops.
+STOP_DELAY: 10

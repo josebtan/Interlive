@@ -13,6 +13,7 @@ IGNORE_OFFLINE_STREAMERS: false
 
 # Worlds where events work. An event only happens if the streamer is in one of these worlds when it arrives;
 # otherwise it is ignored (the stream chat isn't affected). Use "*" to allow every world.
+# This is the default list: each streamer can choose their own worlds in their menu (/il menu > Events > Worlds).
 ENABLED_WORLDS:
   - world
 
