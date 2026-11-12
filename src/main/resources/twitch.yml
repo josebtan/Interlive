@@ -8,14 +8,16 @@
 #  each streamer can use a different one:
 #      /il profile create <name>       Copies the default twitch.yml and tiktok.yml to
 #                                         plugins/Interlive/profiles/<name>/
+#      /il profile rename <name> <new name>   Renames a profile
+#      /il profile delete <name>             Deletes a profile (its streamers go back to the default one)
 #      /il profile <name> <streamer>   Makes one streamer use that profile (a linked channel
 #                                         or their Minecraft player name)
 #      /il profile <name>              Sets the default profile (for streamers without their own)
 #      /il profile <name> all          Makes every streamer use that profile
 #      /il profile reset <streamer>    Makes a streamer follow the default profile again
-#      /il menu                        Menu: admins get the admin menu (profiles, events, reload, tests
-#                                         for every streamer); streamers get the panel of their own account
-#                                         (they need the interlive.streamer permission)
+#      /il menu                        Menu: admins get the admin menu (streamers, event configurations, restart);
+#                                         streamers get the menu of their own account (they need the
+#                                         interlive.streamer permission). Only admins can create configurations.
 #  Each profile is a complete copy of this file, so edit the files inside its folder.
 #  If a profile has no twitch.yml, nothing happens for this platform while it is in use.
 #  Settings that affect the whole module (like the API key) are read from the default profile.

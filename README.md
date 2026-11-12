@@ -38,10 +38,18 @@ Interlive is made for servers where **several streamers play at the same time** 
 
 One command, two menus depending on the permissions:
 
-- **Admin menu** (`interlive.manage`): profiles for everyone or per streamer, events on/off for everyone, start/stop the TikTok and Twitch modules, reload the plugin, test any streamer's events, and the control panel of each streamer.
-- **Streamer menu** (`interlive.streamer`): the panel of the streamer's own account only: choose their profile, switch their own events on/off, test their events, restart their connection.
+- **Admin menu** (`interlive.manage`):
+  - **Streamers**: every registered streamer with their channels and live status. Click one to open their individual menu. It also has the buttons to start or stop the TikTok and Twitch modules.
+  - **Events**: the list of event configurations. Create new ones (a copy of the default), rename, delete, choose the default one or use one for everyone, and switch the events of every streamer on or off.
+  - **Modes**: reserved for a future feature.
+  - **Restart**: restarts the whole plugin.
+- **Streamer menu** (`interlive.streamer`): the individual menu of the streamer's own account only:
+  - **Live status**: online or offline, with each channel.
+  - **Events**: on/off, the list of event configurations to choose from, and a test menu. Streamers can't create, rename or delete configurations: that is up to the admins.
+  - **Modes**: reserved for a future feature.
+  - **Restart connection**: reconnects the streamer's TikTok LIVE (and restarts the Twitch module if they have a Twitch channel).
 
-The test menu lists the events configured in the profile in use and fires them with your name as the viewer.
+Admins can open the individual menu of any streamer. The test menu lists the events of the configuration in use and fires them with your name as the viewer. Names for new or renamed configurations are typed in the chat.
 
 ### Worlds
 
@@ -73,6 +81,8 @@ Everything is under `/il` (alias `/interlive`), including `/il twitch ...` and `
 | `/il profile <name> all` | Sets the profile for everyone, resetting individual choices |
 | `/il profile reset <streamer>` | Makes a streamer follow the default profile again |
 | `/il profile create <name>` | Creates a profile as a copy of the default one |
+| `/il profile rename <name> <new name>` | Renames a profile |
+| `/il profile delete <name>` | Deletes a profile (its streamers go back to the default one) |
 | `/il tiktok link <channel> [player]` | Links a TikTok LIVE and its streamer |
 | `/il twitch link` | Links a Twitch channel to the player running the command |
 | `/il help` | Lists every command |

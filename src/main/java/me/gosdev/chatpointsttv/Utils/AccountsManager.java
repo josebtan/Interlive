@@ -91,6 +91,21 @@ public class AccountsManager {
         save();
     }
 
+    /**
+     * A profile was renamed (newName) or deleted (newName == null): streamers that used it follow the new name or go back
+     * to the default profile, and the default profile selection is updated too.
+     */
+    public void replaceProfile(String oldName, String newName) {
+        ConfigurationSection choices = accounts.getConfigurationSection("state.streamers");
+        if (choices != null) {
+            for (String key : choices.getKeys(false)) {
+                if (oldName.equalsIgnoreCase(choices.getString(key))) accounts.set("state.streamers." + key, newName);
+            }
+        }
+        if (oldName.equalsIgnoreCase(accounts.getString("state.profile"))) accounts.set("state.profile", newName == null ? "default" : newName);
+        save();
+    }
+
     public void clearStreamerProfiles() {
         accounts.set("state.streamers", null);
         save();

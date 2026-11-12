@@ -31,7 +31,7 @@ public class CommandController implements TabExecutor {
         ChatColor.LIGHT_PURPLE + "/il status: " + ChatColor.RESET + "Displays information about the plugin.\n" +
         ChatColor.LIGHT_PURPLE + "/il reload: " + ChatColor.RESET + "Restarts the plugin along with all modules and reloads configuration files.\n" +
         ChatColor.LIGHT_PURPLE + "/il menu: " + ChatColor.RESET + "Opens the menu: the admin menu (profiles, events, reload, tests and every streamer's panel), or the streamer's own panel for streamers." +
-        ChatColor.LIGHT_PURPLE + "/il profile [name|reset|create] [streamer]: " + ChatColor.RESET + "Lists, assigns or creates event profiles (each streamer can use a different one).\n" +
+        ChatColor.LIGHT_PURPLE + "/il profile [name|reset|create|rename|delete] [streamer]: " + ChatColor.RESET + "Lists, assigns or creates event profiles (each streamer can use a different one).\n" +
         ChatColor.LIGHT_PURPLE + "/il twitch: " + ChatColor.RESET + "Manages the Twitch module. Use \"/il twitch help\" for its commands.\n" +
         ChatColor.LIGHT_PURPLE + "/il tiktok: " + ChatColor.RESET + "Manages the TikTok module. Use \"/il tiktok help\" for its commands.\n" +
         ChatColor.LIGHT_PURPLE + "/il set <player> <permission> [true|false|unset]: " + ChatColor.RESET + "Sets a Interlive permission.\n" +
@@ -127,7 +127,7 @@ public class CommandController implements TabExecutor {
             }
             String name = args[2];
             if (!ProfileManager.isValidName(name) || ProfileManager.isReservedName(name)) {
-                sender.sendMessage(ChatColor.RED + "Invalid name. Use 1-32 letters, numbers, - or _ (\"default\", \"create\", \"list\", \"reset\" and \"all\" are reserved).");
+                sender.sendMessage(ChatColor.RED + "Invalid name. Use 1-32 letters, numbers, - or _ (some words are reserved, like \"default\").");
                 return;
             }
             if (ProfileManager.exists(name)) {
@@ -141,6 +141,24 @@ public class CommandController implements TabExecutor {
                 sender.sendMessage(ChatColor.RED + "Couldn't create the profile: " + e.getMessage());
                 e.printStackTrace();
             }
+            return;
+        }
+
+        if (args[1].equalsIgnoreCase("delete")) {
+            if (args.length != 3) {
+                sender.sendMessage(ChatColor.RED + "Usage: /il profile delete <name>");
+                return;
+            }
+            ProfileManager.delete(sender, args[2]);
+            return;
+        }
+
+        if (args[1].equalsIgnoreCase("rename")) {
+            if (args.length != 4) {
+                sender.sendMessage(ChatColor.RED + "Usage: /il profile rename <name> <new name>");
+                return;
+            }
+            ProfileManager.rename(sender, args[2], args[3]);
             return;
         }
 
@@ -345,7 +363,13 @@ public class CommandController implements TabExecutor {
                 available.add("create");
                 available.add("reset");
                 available.add("list");
+                available.add("rename");
+                available.add("delete");
                 available.addAll(ProfileManager.list());
+            } else if (args.length == 3 && (args[1].equalsIgnoreCase("rename") || args[1].equalsIgnoreCase("delete"))) {
+                for (String profile : ProfileManager.list()) {
+                    if (!profile.equals(ProfileManager.DEFAULT)) available.add(profile);
+                }
             } else if (args.length == 3 && !args[1].equalsIgnoreCase("create")) {
                 if (!args[1].equalsIgnoreCase("reset")) available.add("all");
                 for (List<ProfileManager.LinkedChannel> channels : ProfileManager.getStreamers().values()) {

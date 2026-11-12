@@ -18,6 +18,8 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import me.gosdev.chatpointsttv.ChatPointsTTV;
 import me.gosdev.chatpointsttv.Platforms;
+import me.gosdev.chatpointsttv.TikTok.TikTokClient;
+import me.gosdev.chatpointsttv.Twitch.Channel;
 import me.gosdev.chatpointsttv.Twitch.TwitchClient;
 import net.md_5.bungee.api.ChatColor;
 
@@ -36,7 +38,7 @@ public class ProfileManager {
     public static final String[] FILES = {"tiktok.yml", "twitch.yml"};
 
     private static final Pattern VALID_NAME = Pattern.compile("[A-Za-z0-9_-]{1,32}");
-    private static final String[] RESERVED = {DEFAULT, "create", "list", "reset", "all"};
+    private static final String[] RESERVED = {DEFAULT, "create", "list", "reset", "all", "rename", "delete"};
 
     /** Master switch: when false, every event is ignored (connections and chat stay up). */
     public static volatile boolean eventsEnabled = true;
@@ -247,6 +249,23 @@ public class ProfileManager {
         return streamers;
     }
 
+    /** Whether a channel is live right now (a TikTok LIVE the plugin is connected to, or a Twitch channel that is streaming). */
+    public static boolean isLive(Platforms platform, String channel) {
+        if (platform == Platforms.TIKTOK) {
+            TikTokClient tiktok = ChatPointsTTV.getTikTok();
+            if (tiktok == null || !tiktok.isStarted()) return false;
+            for (String user : tiktok.getClients().keySet()) {
+                if (user.equalsIgnoreCase(channel)) return true;
+            }
+            return false;
+        }
+
+        TwitchClient twitch = ChatPointsTTV.getTwitch();
+        if (twitch == null || !twitch.isStarted()) return false;
+        Channel twitchChannel = twitch.getListenedChannels().get(channel.toLowerCase());
+        return twitchChannel != null && twitchChannel.isLive();
+    }
+
     /** Finds a streamer by their player name or by the name of one of their channels. Returns the player name, or null. */
     public static String resolveStreamer(String name) {
         for (LinkedChannel channel : getLinkedChannels()) {
@@ -303,6 +322,76 @@ public class ProfileManager {
             ? player + " now follows the default profile " + ChatColor.GREEN + getDefaultProfile() + ChatColor.WHITE + "."
             : player + " now uses the profile " + ChatColor.GREEN + profile + ChatColor.WHITE + ".";
         apply(sender, affected, change, message);
+    }
+
+    /** Deletes a profile. The streamers that were using it go back to the default profile. */
+    public static void delete(CommandSender sender, String name) {
+        String profile = resolve(name);
+        if (profile == null) {
+            sender.sendMessage(ChatColor.RED + "Profile \"" + name + "\" doesn't exist. Use /il profile to see the available ones.");
+            return;
+        }
+        if (profile.equals(DEFAULT)) {
+            sender.sendMessage(ChatColor.RED + "The default profile can't be deleted.");
+            return;
+        }
+
+        Predicate<String> affected = player -> profile.equalsIgnoreCase(getProfileOfPlayer(player));
+        Runnable change = () -> {
+            ChatPointsTTV.getAccountsManager().replaceProfile(profile, null);
+            try {
+                deleteDirectory(new File(new File(dataFolder(), FOLDER), profile));
+            } catch (IOException e) {
+                ChatPointsTTV.log.warning("Interlive: Couldn't delete the profile folder of \"" + profile + "\": " + e.getMessage());
+            }
+            clearCache();
+        };
+        apply(sender, affected, change, "Profile " + ChatColor.GREEN + profile + ChatColor.WHITE + " deleted. The streamers that used it follow the default profile now.");
+    }
+
+    /** Renames a profile. The streamers that were using it keep using it. */
+    public static void rename(CommandSender sender, String oldName, String newName) {
+        String profile = resolve(oldName);
+        if (profile == null) {
+            sender.sendMessage(ChatColor.RED + "Profile \"" + oldName + "\" doesn't exist. Use /il profile to see the available ones.");
+            return;
+        }
+        if (profile.equals(DEFAULT)) {
+            sender.sendMessage(ChatColor.RED + "The default profile can't be renamed.");
+            return;
+        }
+        if (!isValidName(newName) || isReservedName(newName)) {
+            sender.sendMessage(ChatColor.RED + "Invalid name. Use 1-32 letters, numbers, - or _ (some words are reserved, like \"default\").");
+            return;
+        }
+        if (exists(newName)) {
+            sender.sendMessage(ChatColor.RED + "Profile \"" + newName + "\" already exists.");
+            return;
+        }
+
+        Predicate<String> affected = player -> profile.equalsIgnoreCase(getProfileOfPlayer(player));
+        Runnable change = () -> {
+            try {
+                File folder = new File(dataFolder(), FOLDER);
+                Files.move(new File(folder, profile).toPath(), new File(folder, newName).toPath());
+                ChatPointsTTV.getAccountsManager().replaceProfile(profile, newName);
+            } catch (IOException e) {
+                ChatPointsTTV.log.warning("Interlive: Couldn't rename the profile \"" + profile + "\": " + e.getMessage());
+            }
+            clearCache();
+        };
+        apply(sender, affected, change, "Profile " + ChatColor.GREEN + profile + ChatColor.WHITE + " renamed to " + ChatColor.GREEN + newName + ChatColor.WHITE + ".");
+    }
+
+    private static void deleteDirectory(File directory) throws IOException {
+        File[] children = directory.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                if (child.isDirectory()) deleteDirectory(child);
+                else Files.deleteIfExists(child.toPath());
+            }
+        }
+        Files.deleteIfExists(directory.toPath());
     }
 
     /**
