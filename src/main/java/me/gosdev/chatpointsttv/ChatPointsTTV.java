@@ -243,7 +243,7 @@ public class ChatPointsTTV extends JavaPlugin {
         if (config.getBoolean("ENABLE_TIKTOK", true)) enableTikTok(Bukkit.getConsoleSender()); 
 
         if (firstRun) {
-            Bukkit.getConsoleSender().sendMessage(msgPrefix + "Configuration files have just been created. You need to set up ChatPointsTTV before using it.\nCheck out the quick start guide at https://gosdev.me/chatpointsttv/install");
+            Bukkit.getConsoleSender().sendMessage(msgPrefix + "Configuration files have just been created. You need to set up Interlive before using it.\nCheck out the installation guide at https://github.com/josebtan/Interlive/blob/streamer-mode/docs/Instalacion.md");
         }
 
         VersionCheck.check();
@@ -260,7 +260,7 @@ public class ChatPointsTTV extends JavaPlugin {
                         "\nThanks for installing Interlive!\nYou " + ChatColor.BOLD + "need to set up the configuration files " + ChatColor.RESET + ChatColor.GRAY + "in order to use the plugin.\nYou can take a look at the quick start guide ");
                     
                     TextComponent link = new TextComponent(ChatColor.DARK_PURPLE + "" + ChatColor.UNDERLINE + "here");
-                    link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://gosdev.me/chatpointsttv/install"));
+                    link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://github.com/josebtan/Interlive/blob/streamer-mode/docs/Instalacion.md"));
                     link.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to open in browser").create()));
 
                     welcomeMsg.addExtra(link);

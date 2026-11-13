@@ -4,6 +4,10 @@
 
 > **Interlive is an unofficial fork of [ChatPointsTTV 3.1](https://github.com/GospelBG/ChatPointsTTV) by GosDev**, renamed and extended for servers with several streamers. It is not affiliated with, endorsed or supported by the original author. For the original plugin, use the [original repository](https://github.com/GospelBG/ChatPointsTTV).
 
+## Documentation
+
+The wiki of this fork (in Spanish) is in the [`docs/`](docs/Home.md) folder: [installation](docs/Instalacion.md), [commands](docs/Comandos.md), [permissions](docs/Permisos.md), [configuration](docs/Configuracion.md), [events and actions](docs/Eventos-y-acciones.md), [profiles](docs/Perfiles.md) and [modes](docs/Modos.md).
+
 ## About the original project
 
 ChatPointsTTV is a Spigot plugin that connects a Twitch channel or a TikTok LIVE with a Minecraft server. You set up what happens in the game when something happens on the stream (follows, subscriptions, cheers, raids, channel point rewards, likes, gifts, shares...): spawn mobs, give items, apply effects or run any command. The [documentation of the original project](https://gosdev.me/chatpointsttv/install/) covers the basics, and most of it also applies to Interlive.

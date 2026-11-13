@@ -1,7 +1,7 @@
 # ==================================================================================
 #  INTERLIVE - TIKTOK EVENTS (default example)
 # ==================================================================================
-#  Documentation of the original project (most of it still applies): https://gosdev.me/chatpointsttv/config/#tiktokyml
+#  Documentation of the original project (most of it still applies): https://github.com/josebtan/Interlive/blob/streamer-mode/docs/Eventos-y-acciones.md
 #
 #  Here you define what happens in Minecraft when something happens on a TikTok LIVE:
 #  follows, likes, gifts and shares. Every event is a list of ACTIONS that run in
