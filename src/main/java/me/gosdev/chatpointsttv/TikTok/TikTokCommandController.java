@@ -120,7 +120,7 @@ public class TikTokCommandController implements TabExecutor {
             TextComponent docsTip = new TextComponent("" + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "\nTip: " + ChatColor.RESET + ChatColor.GRAY + "Check out ");
 
             TextComponent link = new TextComponent("" + ChatColor.GRAY  + ChatColor.ITALIC + "" + ChatColor.UNDERLINE + "Interlive's website");
-            link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://gosdev.me/chatpointsttv/commands/tiktok"));
+            link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://github.com/josebtan/Interlive/blob/streamer-mode/docs/Comandos.md"));
             link.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to open in browser").create()));
             docsTip.addExtra(link);
             docsTip.addExtra(ChatColor.GRAY + " for more information on its commands!");
