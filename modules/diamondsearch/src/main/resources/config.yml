@@ -4,14 +4,17 @@
 #  This module is an addon of Interlive (Interlive-DiamondSearch.jar). Its configuration lives in
 #  plugins/Interlive/modules/diamondsearch/config.yml. It is started from /il menu > Modes.
 #
-#  The streamer sets a goal of diamonds to find. A boss bar shows the progress and every
-#  diamond ore they mine adds one. While the module is on, the streamer mines instantly,
-#  breaking a 3x3 area without item drops (ores are never part of the area: they are mined one by one).
+#  The streamer sets a goal of diamonds to find. A boss bar shows the progress and the wins, and every
+#  diamond ore they mine adds one. Every time the goal is completed the wins go up by one and a new
+#  round starts. The wins are reset when the module stops.
+#  While the module is on, the streamer is in adventure mode with infinite night vision, holds an
+#  unbreakable pickaxe and mines instantly, breaking a 3x3 area (ores are never part of the area: they
+#  are mined one by one). Nothing drops any items. Everything is given back when the module stops.
 #  The viewers can interact through the events (tiktok.yml / twitch.yml):
 #      MODE diamondsearch progress +3       Adds 3 to the progress (use a negative number to remove)
 #      MODE diamondsearch vein [blocks]     Turns the blocks the streamer is looking at into a diamond vein
 #  These actions are ignored if the module isn't active for the streamer.
-#  Text can use color codes (&a, &b...) and {CURRENT}, {GOAL} and {streamer}.
+#  Text can use color codes (&a, &b...) and {CURRENT}, {GOAL}, {WINS} and {streamer}.
 #  Changes apply after /il reload.
 
 # Goal of diamonds. Each streamer can change theirs from the menu before starting.
@@ -22,22 +25,38 @@ MAX_GOAL: 1000
 # The streamer mines instantly while the module is on.
 INSTA_MINING: true
 
+# While the module is on, the streamer is put in adventure mode (their game mode comes back when it stops).
+# Adventure mode needs the pickaxe: it is given "can break" data so it can break blocks. If the server
+# version doesn't accept it, the streamer stays in their game mode.
+ADVENTURE_MODE: true
+# Infinite night vision while the module is on.
+NIGHT_VISION: true
+# The unbreakable pickaxe the streamer receives (taken back when the module stops).
+GIVE_PICKAXE: true
+PICKAXE_MATERIAL: DIAMOND_PICKAXE
+PICKAXE_NAME: "&bDiamond Search Pickaxe"
+# Blocks the pickaxe can break in adventure mode: block ids or tags (#minecraft:...).
+PICKAXE_CAN_BREAK:
+  - "#minecraft:mineable/pickaxe"
+  - "#minecraft:mineable/shovel"
+  - "#minecraft:mineable/axe"
+
 # Mining area. Breaking a block also breaks the blocks around it, in the plane facing the streamer
 # (RADIUS 1 = 3x3, 2 = 5x5, maximum 3). Ores are never part of the area: they are mined one by one.
 # Blocks of the area are broken only if protection plugins allow it. Chests, furnaces and other
 # containers are never broken by the area.
 AREA_BREAK: true
 AREA_RADIUS: 1
-# Item drops of the blocks broken by the module (the mined block and the area). false = no drops.
+# Item drops (and experience) of the blocks broken by the module (the mined block and the area). false = no drops.
 AREA_ITEM_DROPS: false
-# Item drops of the ores the streamer mines. true = they drop normally (diamonds, etc.).
-ORE_ITEM_DROPS: true
+# Item drops of the ores the streamer mines. false = no drops.
+ORE_ITEM_DROPS: false
 
 # Boss bar. Colors: BLUE, GREEN, PINK, PURPLE, RED, WHITE, YELLOW.
 # Styles: SOLID, SEGMENTED_6, SEGMENTED_10, SEGMENTED_12, SEGMENTED_20.
-BOSSBAR_TITLE: "&bDiamond Search &7- &f{CURRENT}&7/&f{GOAL}"
+BOSSBAR_TITLE: "&bDiamond Search &7- &f{CURRENT}&7/&f{GOAL} &8| &6Wins: &f{WINS}"
 BOSSBAR_COLOR: BLUE
-BOSSBAR_COMPLETE_TITLE: "&aDiamond Search - goal reached! &f{CURRENT}&7/&f{GOAL}"
+BOSSBAR_COMPLETE_TITLE: "&aDiamond Search - goal reached! &f{CURRENT}&7/&f{GOAL} &8| &6Wins: &f{WINS}"
 BOSSBAR_COMPLETE_COLOR: GREEN
 BOSSBAR_STYLE: SOLID
 
@@ -86,11 +105,14 @@ VEIN_REPLACEABLE:
   - DEEPSLATE_LAPIS_ORE
   - DEEPSLATE_EMERALD_ORE
 
-# When the goal is reached: a title, optional commands run by the console, and stopping the module.
+# When the goal is reached: one more win, a title, optional commands run by the console, and a new round.
 COMPLETE_TITLE: "&aGoal reached!"
-COMPLETE_SUBTITLE: "&f{GOAL} diamonds found"
-# Example: - give {streamer} minecraft:diamond_block 1
+COMPLETE_SUBTITLE: "&f{GOAL} diamonds found - Wins: {WINS}"
+# Run every time the goal is reached (once per win). Example: - give {streamer} minecraft:diamond_block 1
 COMPLETE_COMMANDS: []
-STOP_ON_COMPLETE: true
-# Seconds the boss bar stays after reaching the goal, before the module stops.
+# Seconds before the next round starts (the progress goes back to 0, the wins stay).
+NEXT_ROUND_DELAY: 5
+# true = the module stops when the goal is reached instead of starting a new round.
+STOP_ON_COMPLETE: false
+# Seconds the boss bar stays after reaching the goal, before the module stops (only with STOP_ON_COMPLETE).
 STOP_DELAY: 10

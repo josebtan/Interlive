@@ -11,8 +11,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -25,10 +27,21 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 
@@ -38,9 +51,10 @@ import me.gosdev.chatpointsttv.Modes.Mode;
 import net.md_5.bungee.api.ChatColor;
 
 /**
- * Diamond Search: the streamer sets a goal of diamonds to find. A boss bar shows the progress, every diamond ore
- * the streamer mines adds to it and, while the module is on, the streamer mines instantly, breaking a 3x3 area
- * without item drops (the ores are never part of the area: they are mined one by one).
+ * Diamond Search: the streamer sets a goal of diamonds to find. A boss bar shows the progress and the wins (every time the
+ * goal is completed the wins go up, and they are reset when the module stops). While the module is on the streamer is in
+ * adventure mode with infinite night vision and an unbreakable pickaxe, mines instantly, breaking a 3x3 area (the ores are
+ * never part of the area: they are mined one by one), and nothing drops any items.
  * The viewers can add or remove progress and turn the blocks the streamer is looking at into a diamond vein
  * (actions "progress" and "vein").
  */
@@ -48,8 +62,14 @@ public class DiamondSearchMode extends Mode implements Listener {
     private static class Session {
         private int goal;
         private int current;
+        private int wins;
         private boolean completed;
         private final BossBar bar;
+        private GameMode previousMode;
+        private boolean adventure;
+        /** Item the pickaxe replaced in the hotbar (given back when the module stops). */
+        private ItemStack displaced;
+        private int displacedSlot = -1;
         /** Diamond ores the streamer placed themselves: mining them doesn't count. */
         private final Set<String> placed = new HashSet<>();
 
@@ -58,6 +78,9 @@ public class DiamondSearchMode extends Mode implements Listener {
             this.bar = bar;
         }
     }
+
+    private static final String PICKAXE_MARK = ChatColor.DARK_GRAY + "Interlive - Diamond Search";
+    private static final List<String> DEFAULT_CAN_BREAK = Arrays.asList("#minecraft:mineable/pickaxe", "#minecraft:mineable/shovel", "#minecraft:mineable/axe");
 
     private static final List<String> DEFAULT_REPLACEABLE = Arrays.asList(
         "STONE", "GRANITE", "DIORITE", "ANDESITE", "DEEPSLATE", "TUFF", "CALCITE", "DIRT", "COARSE_DIRT", "PODZOL", "GRASS_BLOCK",
@@ -147,20 +170,54 @@ public class DiamondSearchMode extends Mode implements Listener {
         Session session = sessions.get(player.getUniqueId());
         if (session != null) {
             session.goal = clamped;
-            checkCompletion(player, session);
+            if (!session.completed) checkCompletion(player, session);
         } else {
             pendingGoals.put(player.getUniqueId(), clamped);
         }
     }
 
+    public int getWins(Player player) {
+        Session session = sessions.get(player.getUniqueId());
+        return session != null ? session.wins : 0;
+    }
+
+    /**
+     * Starts the module for a streamer: adventure mode, night vision, an unbreakable pickaxe and the boss bar.
+     * Must be called from the main thread.
+     */
     public void start(Player player) {
         if (isActive(player)) return;
 
         Session session = new Session(getGoal(player), Bukkit.createBossBar("", parseColor("BOSSBAR_COLOR", BarColor.BLUE), parseStyle()));
+        session.previousMode = player.getGameMode();
         session.bar.addPlayer(player);
         sessions.put(player.getUniqueId(), session);
-        updateBar(player, session);
 
+        // The pickaxe. In adventure mode it can only break blocks if it carries "can break" data.
+        boolean givePickaxe = config.getBoolean("GIVE_PICKAXE", true);
+        ItemStack pickaxe = createPickaxe();
+        boolean canBreak = false;
+        if (givePickaxe && config.getBoolean("ADVENTURE_MODE", true)) {
+            ItemStack withData = addCanBreak(pickaxe);
+            if (withData != null) {
+                pickaxe = withData;
+                canBreak = true;
+            } else {
+                player.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "This server version doesn't allow giving the pickaxe permission to break blocks in adventure mode, so you stay in your game mode.");
+                ChatPointsTTV.log.warning("Interlive-DiamondSearch: Couldn't add \"can break\" data to the pickaxe. Adventure mode isn't used.");
+            }
+        }
+        if (givePickaxe) givePickaxe(player, session, pickaxe);
+
+        if (canBreak) {
+            session.adventure = true;
+            player.setGameMode(GameMode.ADVENTURE);
+        }
+        if (config.getBoolean("NIGHT_VISION", true)) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, Integer.MAX_VALUE, 0, false, false));
+        }
+
+        updateBar(player, session);
         player.sendMessage(ChatPointsTTV.msgPrefix + "Diamond Search started! Goal: " + ChatColor.AQUA + session.goal + " diamonds" + ChatColor.WHITE + ".");
     }
 
@@ -169,57 +226,159 @@ public class DiamondSearchMode extends Mode implements Listener {
         Session session = sessions.remove(player.getUniqueId());
         if (session == null) return;
 
-        session.bar.removeAll();
-        if (player.isOnline()) player.sendMessage(ChatPointsTTV.msgPrefix + "Diamond Search stopped.");
+        cleanup(player, session);
+        if (player.isOnline()) player.sendMessage(ChatPointsTTV.msgPrefix + "Diamond Search stopped. Wins this time: " + ChatColor.GOLD + session.wins + ChatColor.WHITE + ".");
     }
 
     @Override
     public void stopAll() {
-        for (Session session : sessions.values()) session.bar.removeAll();
-        sessions.clear();
+        for (Map.Entry<UUID, Session> entry : new ArrayList<>(sessions.entrySet())) {
+            sessions.remove(entry.getKey());
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player != null) cleanup(player, entry.getValue());
+            else entry.getValue().bar.removeAll();
+        }
+    }
+
+    /** Takes back everything the module gave the streamer. The wins are gone with the session. */
+    private void cleanup(Player player, Session session) {
+        session.bar.removeAll();
+        if (!player.isOnline()) return;
+
+        removePickaxes(player);
+        PlayerInventory inventory = player.getInventory();
+        if (session.displaced != null && session.displacedSlot >= 0) inventory.setItem(session.displacedSlot, session.displaced);
+
+        player.removePotionEffect(PotionEffectType.NIGHT_VISION);
+        if (session.adventure && session.previousMode != null) player.setGameMode(session.previousMode);
     }
 
     public void reset(Player player) {
         Session session = sessions.get(player.getUniqueId());
-        if (session == null) return;
+        if (session == null || session.completed) return;
         session.current = 0;
-        checkCompletion(player, session);
+        updateBar(player, session);
     }
 
     /** Adds (or removes, if negative) progress. Must be called from the main thread. */
     private void adjust(Player player, int amount) {
         Session session = sessions.get(player.getUniqueId());
-        if (session == null) return;
+        if (session == null || session.completed) return; // The next round hasn't started yet
 
         session.current = Math.max(0, session.current + amount);
         checkCompletion(player, session);
     }
 
     private void checkCompletion(Player player, Session session) {
-        boolean reached = session.current >= session.goal;
-        if (reached && !session.completed) {
-            session.completed = true;
-            updateBar(player, session);
-            complete(player, session);
-        } else {
-            if (!reached) session.completed = false;
-            updateBar(player, session);
-        }
+        if (!session.completed && session.current >= session.goal) complete(player, session);
+        else updateBar(player, session);
     }
 
+    /** The goal was reached: one more win, a title, the reward commands and (by default) a new round. */
     private void complete(Player player, Session session) {
+        session.completed = true;
+        session.wins++;
+        updateBar(player, session);
+
         player.sendTitle(color(replace(config.getString("COMPLETE_TITLE", "&aGoal reached!"), player, session)),
-            color(replace(config.getString("COMPLETE_SUBTITLE", "&f{GOAL} diamonds found"), player, session)), 10, 70, 20);
+            color(replace(config.getString("COMPLETE_SUBTITLE", "&f{GOAL} diamonds found - Wins: {WINS}"), player, session)), 10, 70, 20);
 
         for (String command : config.getStringList("COMPLETE_COMMANDS")) {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), replace(command, player, session).replace("/", ""));
         }
 
-        if (config.getBoolean("STOP_ON_COMPLETE", true)) {
+        if (config.getBoolean("STOP_ON_COMPLETE", false)) {
             Bukkit.getScheduler().runTaskLater(owner, () -> {
                 if (sessions.get(player.getUniqueId()) == session) stop(player);
             }, 20L * Math.max(0, config.getInt("STOP_DELAY", 10)));
+        } else {
+            Bukkit.getScheduler().runTaskLater(owner, () -> { // New round: the progress starts again, the wins stay
+                if (sessions.get(player.getUniqueId()) != session) return;
+                session.current = 0;
+                session.completed = false;
+                updateBar(player, session);
+            }, 20L * Math.max(0, config.getInt("NEXT_ROUND_DELAY", 5)));
         }
+    }
+
+    // ------------------------------------------------------------------------------------------
+    //  The pickaxe
+    // ------------------------------------------------------------------------------------------
+
+    private ItemStack createPickaxe() {
+        Material material = Material.matchMaterial(config.getString("PICKAXE_MATERIAL", "DIAMOND_PICKAXE"));
+        ItemStack item = new ItemStack(material != null ? material : Material.DIAMOND_PICKAXE);
+
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(color(config.getString("PICKAXE_NAME", "&bDiamond Search Pickaxe")));
+            meta.setLore(Arrays.asList(PICKAXE_MARK));
+            meta.setUnbreakable(true);
+            meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Gives the item "can break" data (what lets a player in adventure mode break blocks), using the format of the server version.
+     * Returns null if the version doesn't accept any of the formats.
+     */
+    private ItemStack addCanBreak(ItemStack base) {
+        List<String> blocks = config.isList("PICKAXE_CAN_BREAK") ? config.getStringList("PICKAXE_CAN_BREAK") : DEFAULT_CAN_BREAK;
+        if (blocks.isEmpty()) return null;
+
+        String predicates = blocks.stream().map(block -> "{blocks:\"" + block + "\"}").collect(Collectors.joining(","));
+        String ids = blocks.stream().map(block -> "\"" + block + "\"").collect(Collectors.joining(","));
+        String[] attempts = {
+            "[can_break=[" + predicates + "]]", // Minecraft 1.21.5 and newer
+            "[can_break={predicates:[" + predicates + "],show_in_tooltip:false}]", // 1.20.5 to 1.21.4
+            "{CanDestroy:[" + ids + "]}" // Older versions
+        };
+
+        for (String arguments : attempts) {
+            try {
+                ItemStack modified = Bukkit.getUnsafe().modifyItemStack(base.clone(), arguments);
+                if (modified != null && !modified.isSimilar(base)) return modified; // If nothing changed, the format wasn't accepted
+            } catch (Exception | LinkageError e) {
+                // Try the next format
+            }
+        }
+        return null;
+    }
+
+    private void givePickaxe(Player player, Session session, ItemStack pickaxe) {
+        PlayerInventory inventory = player.getInventory();
+
+        int slot = -1;
+        for (int i = 0; i < 9; i++) {
+            if (inventory.getItem(i) == null) {
+                slot = i;
+                break;
+            }
+        }
+        if (slot == -1) { // Full hotbar: the pickaxe takes the slot in the hand, and the item comes back later
+            slot = inventory.getHeldItemSlot();
+            session.displaced = inventory.getItem(slot);
+            session.displacedSlot = slot;
+        }
+
+        inventory.setItem(slot, pickaxe);
+        inventory.setHeldItemSlot(slot);
+    }
+
+    private boolean isPickaxe(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return false;
+        ItemMeta meta = item.getItemMeta();
+        return meta != null && meta.hasLore() && meta.getLore().contains(PICKAXE_MARK);
+    }
+
+    private void removePickaxes(Player player) {
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getSize(); i++) {
+            if (isPickaxe(inventory.getItem(i))) inventory.setItem(i, null);
+        }
+        if (isPickaxe(player.getItemOnCursor())) player.setItemOnCursor(null);
     }
 
     // ------------------------------------------------------------------------------------------
@@ -228,7 +387,7 @@ public class DiamondSearchMode extends Mode implements Listener {
 
     private void updateBar(Player player, Session session) {
         String key = session.completed ? "BOSSBAR_COMPLETE_TITLE" : "BOSSBAR_TITLE";
-        String def = session.completed ? "&aDiamond Search - goal reached! &f{CURRENT}&7/&f{GOAL}" : "&bDiamond Search &7- &f{CURRENT}&7/&f{GOAL}";
+        String def = session.completed ? "&aDiamond Search - goal reached! &f{CURRENT}&7/&f{GOAL} &8| &6Wins: &f{WINS}" : "&bDiamond Search &7- &f{CURRENT}&7/&f{GOAL} &8| &6Wins: &f{WINS}";
         session.bar.setTitle(color(replace(config.getString(key, def), player, session)));
         session.bar.setColor(session.completed ? parseColor("BOSSBAR_COMPLETE_COLOR", BarColor.GREEN) : parseColor("BOSSBAR_COLOR", BarColor.BLUE));
         session.bar.setProgress(Math.max(0.0, Math.min(1.0, (double) session.current / Math.max(1, session.goal))));
@@ -237,6 +396,7 @@ public class DiamondSearchMode extends Mode implements Listener {
     private String replace(String text, Player player, Session session) {
         return text.replace("{CURRENT}", String.valueOf(session.current))
             .replace("{GOAL}", String.valueOf(session.goal))
+            .replace("{WINS}", String.valueOf(session.wins))
             .replace("{streamer}", player.getName())
             .replace("{STREAMER}", player.getName());
     }
@@ -381,13 +541,40 @@ public class DiamondSearchMode extends Mode implements Listener {
 
         if (isDiamondOre(type) && !session.placed.remove(key(block))) adjust(player, 1); // Not placed by the streamer: it counts
 
-        if (isOre(type)) { // Ores are mined one by one
-            if (!config.getBoolean("ORE_ITEM_DROPS", true)) e.setDropItems(false);
-            return;
+        boolean ore = isOre(type);
+        if (!config.getBoolean(ore ? "ORE_ITEM_DROPS" : "AREA_ITEM_DROPS", false)) { // Nothing drops by default
+            e.setDropItems(false);
+            e.setExpToDrop(0);
         }
 
-        if (!config.getBoolean("AREA_ITEM_DROPS", false)) e.setDropItems(false);
+        if (ore) return; // Ores are mined one by one
         if (config.getBoolean("AREA_BREAK", true)) breakArea(player, block);
+    }
+
+    /** Safety net: whatever drops from the blocks the streamer breaks is removed when drops are switched off. */
+    @EventHandler(ignoreCancelled = true)
+    public void onBlockDrop(BlockDropItemEvent e) {
+        if (!sessions.containsKey(e.getPlayer().getUniqueId())) return;
+
+        boolean ore = isOre(e.getBlockState().getType());
+        if (!config.getBoolean(ore ? "ORE_ITEM_DROPS" : "AREA_ITEM_DROPS", false)) e.setCancelled(true);
+    }
+
+    /** The pickaxe can't be dropped while the module is on, and it doesn't stay in the drops of a death. */
+    @EventHandler(ignoreCancelled = true)
+    public void onDropItem(PlayerDropItemEvent e) {
+        if (sessions.containsKey(e.getPlayer().getUniqueId()) && isPickaxe(e.getItemDrop().getItemStack())) e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent e) {
+        e.getDrops().removeIf(this::isPickaxe);
+    }
+
+    /** If the server stopped while the module was on, the pickaxe is still in the inventory: take it away. */
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        if (!sessions.containsKey(e.getPlayer().getUniqueId())) removePickaxes(e.getPlayer());
     }
 
     /** Breaks the blocks around the one the streamer mined, in the plane that faces them. Ores, containers and unbreakable blocks are left alone. */
@@ -420,7 +607,7 @@ public class DiamondSearchMode extends Mode implements Listener {
                     if (event.isCancelled()) continue;
 
                     if (drops) target.breakNaturally(player.getInventory().getItemInMainHand());
-                    else target.setType(Material.AIR);
+                    else target.setType(Material.AIR, false); // No physics: nothing pops off and drops
                 }
             }
         } finally {
@@ -462,7 +649,7 @@ public class DiamondSearchMode extends Mode implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         Session session = sessions.remove(e.getPlayer().getUniqueId());
-        if (session != null) session.bar.removeAll();
+        if (session != null) cleanup(e.getPlayer(), session);
         pendingGoals.remove(e.getPlayer().getUniqueId());
     }
 
@@ -479,7 +666,10 @@ public class DiamondSearchMode extends Mode implements Listener {
 
         List<String> status = new ArrayList<>();
         status.add(ChatColor.GRAY + "Status: " + (active ? ChatColor.GREEN + "running" : ChatColor.RED + "stopped"));
-        if (active) status.add(ChatColor.GRAY + "Progress: " + ChatColor.WHITE + getProgress(target) + "/" + goal);
+        if (active) {
+            status.add(ChatColor.GRAY + "Progress: " + ChatColor.WHITE + getProgress(target) + "/" + goal);
+            status.add(ChatColor.GRAY + "Wins: " + ChatColor.GOLD + getWins(target));
+        }
         if (target == null) status.add(ChatColor.RED + "The streamer must be online.");
         status.add("");
         status.add(ChatColor.YELLOW + "Click to refresh");
@@ -534,7 +724,8 @@ public class DiamondSearchMode extends Mode implements Listener {
             menu.set(22, Menus.item(Material.GRAY_DYE, ChatColor.GRAY + "Start", ChatColor.RED + "The streamer must be online."), null);
         } else if (active) {
             menu.set(22, Menus.item(Material.RED_CONCRETE, ChatColor.RED + "Stop",
-                ChatColor.GRAY + "Ends the activity and removes the bar.",
+                ChatColor.GRAY + "Ends the activity, gives everything back",
+                ChatColor.GRAY + "and resets the wins.",
                 "",
                 ChatColor.YELLOW + "Click to stop"),
                 t -> {
@@ -543,8 +734,8 @@ public class DiamondSearchMode extends Mode implements Listener {
                 });
         } else {
             menu.set(22, Menus.item(Material.LIME_CONCRETE, ChatColor.GREEN + "Start",
-                ChatColor.GRAY + "Shows the progress bar and gives the",
-                ChatColor.GRAY + "streamer instant 3x3 mining.",
+                ChatColor.GRAY + "Adventure mode, night vision, an unbreakable",
+                ChatColor.GRAY + "pickaxe and instant 3x3 mining, with no drops.",
                 "",
                 ChatColor.YELLOW + "Click to start"),
                 t -> {

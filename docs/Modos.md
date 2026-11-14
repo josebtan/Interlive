@@ -28,13 +28,23 @@ Se ignora si el módulo no está activo para ese streamer. El nombre del módulo
 
 ## Diamond Search (`diamondsearch`)
 
-El streamer fija una meta de diamantes y lo inicia desde su menú. Una barra de jefe muestra el progreso y cada mena de diamante que mina suma uno (las que coloque él mismo no cuentan).
+El streamer fija una meta de diamantes y lo inicia desde su menú. Una barra de jefe muestra el progreso y los **wins**, y cada mena de diamante que mina suma uno (las que coloque él mismo no cuentan).
+
+**Al activarlo, el streamer recibe:**
+- **Modo aventura** (al detenerlo vuelve a su modo anterior).
+- **Visión nocturna infinita.**
+- **Un pico que no se rompe**, que puede romper bloques en modo aventura. No se puede tirar y desaparece al detener el módulo.
+- Minado **instantáneo**.
 
 **Minado mientras está activo:**
-- Mina **al instante**.
-- Al romper un bloque corriente rompe un **área de 3x3** (en el plano que mira el streamer) **sin soltar objetos**.
-- Los **minerales nunca forman parte del área**: se rompen **uno a uno**, y sueltan sus objetos normalmente.
+- Al romper un bloque corriente rompe un **área de 3x3** (en el plano que mira el streamer).
+- Los **minerales nunca forman parte del área**: se rompen **uno a uno**.
+- **Nada suelta objetos** (ni minerales, ni bloques, ni experiencia) mientras está activo.
 - El área respeta los plugins de protección y no rompe cofres, hornos, spawners ni bloques indestructibles.
+
+**Wins y rondas:**
+- Cada vez que se completa la meta suma **un win** y empieza una **nueva ronda** (el progreso vuelve a 0 tras unos segundos).
+- Los wins **se reinician al detener el módulo**.
 
 **Acciones para los espectadores:**
 ```
@@ -42,29 +52,33 @@ MODE diamondsearch progress +3      # suma 3 (un número negativo resta)
 MODE diamondsearch vein [bloques]   # convierte los bloques que mira el streamer en una veta de diamante
 ```
 
-Al llegar a la meta muestra un título, puede ejecutar comandos (p. ej. dar un premio) y se detiene.
-
 ### `modules/diamondsearch/config.yml`
 
 | Opción | Defecto | Descripción |
 | --- | --- | --- |
 | `GOAL` / `MIN_GOAL` / `MAX_GOAL` | 10 / 1 / 1000 | Meta por defecto y límites |
 | `INSTA_MINING` | `true` | Minado instantáneo |
+| `ADVENTURE_MODE` | `true` | Poner al streamer en modo aventura (necesita el pico). Si la versión del servidor no lo permite, se queda en su modo |
+| `NIGHT_VISION` | `true` | Visión nocturna infinita |
+| `GIVE_PICKAXE` | `true` | Dar el pico irrompible |
+| `PICKAXE_MATERIAL`, `PICKAXE_NAME` | `DIAMOND_PICKAXE`, `&bDiamond Search Pickaxe` | Material y nombre del pico |
+| `PICKAXE_CAN_BREAK` | etiquetas de pico, pala y hacha | Bloques o etiquetas (`#minecraft:...`) que el pico puede romper en modo aventura |
 | `AREA_BREAK` | `true` | Romper un área alrededor del bloque minado |
 | `AREA_RADIUS` | 1 | 1 = 3x3, 2 = 5x5 (máximo 3) |
-| `AREA_ITEM_DROPS` | `false` | Si los bloques rotos por el módulo sueltan objetos |
-| `ORE_ITEM_DROPS` | `true` | Si los minerales que mina el streamer sueltan objetos |
+| `AREA_ITEM_DROPS` | `false` | Si los bloques sueltan objetos y experiencia |
+| `ORE_ITEM_DROPS` | `false` | Si los minerales sueltan objetos y experiencia |
 | `BOSSBAR_TITLE`, `BOSSBAR_COLOR`, `BOSSBAR_STYLE` | — | Aspecto de la barra (colores: BLUE, GREEN, PINK, PURPLE, RED, WHITE, YELLOW; estilos: SOLID, SEGMENTED_6/10/12/20) |
 | `BOSSBAR_COMPLETE_TITLE`, `BOSSBAR_COMPLETE_COLOR` | — | Aspecto al completar |
 | `VEIN_SIZE` | 6 | Bloques de la veta |
 | `VEIN_MAX_DISTANCE` | 50 | Distancia máxima de mirada |
 | `VEIN_REPLACEABLE` | lista | Bloques que la veta puede sustituir (nunca toca construcciones ni cofres) |
-| `COMPLETE_TITLE`, `COMPLETE_SUBTITLE` | — | Texto al completar |
-| `COMPLETE_COMMANDS` | `[]` | Comandos de consola, p. ej. `give {streamer} minecraft:diamond_block 1` |
-| `STOP_ON_COMPLETE` | `true` | Detiene el módulo al completar |
-| `STOP_DELAY` | 10 | Segundos que se mantiene la barra antes de parar |
+| `COMPLETE_TITLE`, `COMPLETE_SUBTITLE` | — | Texto al completar la meta |
+| `COMPLETE_COMMANDS` | `[]` | Comandos de consola, uno por cada win, p. ej. `give {streamer} minecraft:diamond_block 1` |
+| `NEXT_ROUND_DELAY` | 5 | Segundos hasta la nueva ronda |
+| `STOP_ON_COMPLETE` | `false` | `true` = detener el módulo al completar la meta en vez de empezar otra ronda |
+| `STOP_DELAY` | 10 | Segundos que se mantiene la barra antes de parar (solo con `STOP_ON_COMPLETE`) |
 
-Los textos aceptan códigos de color (`&a`, `&b`…) y `{CURRENT}`, `{GOAL}`, `{streamer}`. Los cambios se aplican con `/il reload`. Si venías de la versión en la que Diamond Search iba dentro de Interlive (`modes/diamond-search.yml`), el módulo copia esa configuración la primera vez.
+Los textos aceptan códigos de color (`&a`, `&b`…) y `{CURRENT}`, `{GOAL}`, `{WINS}`, `{streamer}`. Los cambios se aplican con `/il reload`. Si venías de la versión en la que Diamond Search iba dentro de Interlive (`modes/diamond-search.yml`), el módulo copia esa configuración la primera vez; revisa que `ORE_ITEM_DROPS` y `AREA_ITEM_DROPS` estén en `false` si no quieres drops.
 
 ## Crear un módulo propio (desarrolladores)
 
