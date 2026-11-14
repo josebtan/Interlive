@@ -27,7 +27,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.block.BlockDropItemEvent;
 import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -549,15 +548,6 @@ public class DiamondSearchMode extends Mode implements Listener {
 
         if (ore) return; // Ores are mined one by one
         if (config.getBoolean("AREA_BREAK", true)) breakArea(player, block);
-    }
-
-    /** Safety net: whatever drops from the blocks the streamer breaks is removed when drops are switched off. */
-    @EventHandler(ignoreCancelled = true)
-    public void onBlockDrop(BlockDropItemEvent e) {
-        if (!sessions.containsKey(e.getPlayer().getUniqueId())) return;
-
-        boolean ore = isOre(e.getBlockState().getType());
-        if (!config.getBoolean(ore ? "ORE_ITEM_DROPS" : "AREA_ITEM_DROPS", false)) e.setCancelled(true);
     }
 
     /** The pickaxe can't be dropped while the module is on, and it doesn't stay in the drops of a death. */
