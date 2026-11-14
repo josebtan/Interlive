@@ -50,9 +50,9 @@ MANAGE_CHANNEL_POINT_REWARDS: true
 #
 #     MODE {MODE NAME} {ACTION} [ARGUMENTS]
 #         Controls the mode (interactive activity) the streamer is doing, started from /il menu > Modes.
-#         It is ignored if that mode isn't running for the streamer. Diamond Search (diamond-search):
-#             MODE diamond-search progress +3      Adds 3 diamonds to the progress (a negative number removes them)
-#             MODE diamond-search vein [blocks]    Turns the blocks the streamer is looking at into a diamond vein
+#         It is ignored if that mode isn't running for the streamer. Diamond Search (module Interlive-DiamondSearch, diamondsearch):
+#             MODE diamondsearch progress +3      Adds 3 diamonds to the progress (a negative number removes them)
+#             MODE diamondsearch vein [blocks]    Turns the blocks the streamer is looking at into a diamond vein
 #
 #  {} = Required
 #  [] = Optional

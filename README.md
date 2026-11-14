@@ -59,24 +59,24 @@ Admins can open the individual menu of any streamer. The test menu lists the eve
 
 `ENABLED_WORLDS` in `config.yml` is the default list of worlds where events work (default: `world`; `"*"` allows every world). **Each streamer can choose their own worlds** in their menu (Events > Worlds). An event only happens if the streamer is in one of their worlds. The stream chat isn't affected.
 
-### Modes
+### Modes (modules)
 
-A mode is an interactive activity a streamer can do, started from the menu (Modes). Each mode is a module with its own configuration file in `plugins/Interlive/modes/`, its own menu, and its own actions for the events:
+A mode is an interactive activity a streamer can do, started from the menu (Modes). **Modes are modules delivered as addons**: separate jars that depend on Interlive, so you install only the ones you want. Each module has its own folder in `plugins/Interlive/modules/<module>/` with its configuration, its own menu, and its own actions for the events:
 
 ```
-MODE {mode name} {action} [arguments]
+MODE {module} {action} [arguments]
 ```
 
-The actions are ignored if the mode isn't running for the streamer.
+The actions are ignored if the module isn't running for the streamer.
 
-**Diamond Search** (`diamond-search`):
+**Diamond Search** (`Interlive-DiamondSearch.jar`, `modules/diamondsearch/`):
 - The streamer sets a goal of diamonds to find, and starts it from the menu.
 - A boss bar shows the progress. Every diamond ore the streamer mines adds one.
-- While it's on, the streamer mines instantly.
+- While it's on, the streamer mines instantly, breaking a 3x3 area without item drops. Ores are never part of the area: they are mined one by one, with their normal drops.
 - The viewers can interact through the events:
-  - `MODE diamond-search progress +3`: adds to the progress (a negative number removes).
-  - `MODE diamond-search vein [blocks]`: turns the blocks the streamer is looking at into a diamond vein.
-- When the goal is reached it shows a title, can run commands (e.g. give a reward) and stops. Everything is configurable in `modes/diamond-search.yml`.
+  - `MODE diamondsearch progress +3`: adds to the progress (a negative number removes).
+  - `MODE diamondsearch vein [blocks]`: turns the blocks the streamer is looking at into a diamond vein.
+- When the goal is reached it shows a title, can run commands (e.g. give a reward) and stops. Everything is configurable in `modules/diamondsearch/config.yml`.
 
 ### Configuration
 

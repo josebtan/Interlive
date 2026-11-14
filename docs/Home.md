@@ -12,9 +12,10 @@ Interlive conecta **Twitch** y **TikTok LIVE** con un servidor de Minecraft (Spi
 4. [Configuración (`config.yml`)](Configuracion.md)
 5. [Eventos y acciones](Eventos-y-acciones.md)
 6. [Perfiles](Perfiles.md)
-7. [Modos (Diamond Search)](Modos.md)
-8. [Migrar desde ChatPointsTTV](Migracion.md)
-9. [Preguntas frecuentes](FAQ.md)
+7. [Menús](Menus.md)
+8. [Modos (módulos y Diamond Search)](Modos.md)
+9. [Migrar desde ChatPointsTTV](Migracion.md)
+10. [Preguntas frecuentes](FAQ.md)
 
 ## Inicio rápido
 

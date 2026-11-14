@@ -18,13 +18,18 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Build
+      - name: Build Interlive
         run: |
           set -o pipefail
-          mvn -B -DskipTests package 2>&1 | tee build.log || { grep -E "ERROR" build.log | head -30 | sed 's/^/::error::/'; exit 1; }
-      - name: Publish jar as release
+          mvn -B -DskipTests install 2>&1 | tee build.log || { grep -E "ERROR" build.log | head -30 | sed 's/^/::error::/'; exit 1; }
+      - name: Build the Diamond Search module
+        run: |
+          set -o pipefail
+          mvn -B -DskipTests -f modules/diamondsearch/pom.xml package 2>&1 | tee build-module.log || { grep -E "ERROR" build-module.log | head -30 | sed 's/^/::error::/'; exit 1; }
+      - name: Publish the jars as a release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          JAR=$(ls target/Interlive-*.jar | grep -v original | head -1)
-          gh release create "build-${{ github.run_number }}" "$JAR" --title "Build ${{ github.run_number }}" --notes "Interlive build" --target "${{ github.sha }}"
+          CORE=$(ls target/Interlive-*.jar | grep -v original | head -1)
+          MODULE=$(ls modules/diamondsearch/target/Interlive-DiamondSearch-*.jar | head -1)
+          gh release create "build-${{ github.run_number }}" "$CORE" "$MODULE" --title "Build ${{ github.run_number }}" --notes "Interlive build: the plugin and its Diamond Search module (an addon: drop both jars in plugins/)" --target "${{ github.sha }}"

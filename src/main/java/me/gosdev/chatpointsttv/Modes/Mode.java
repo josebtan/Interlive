@@ -1,21 +1,26 @@
 package me.gosdev.chatpointsttv.Modes;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.List;
 
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
 import me.gosdev.chatpointsttv.ChatPointsTTV;
 
 /**
- * A mode is an interactive activity a streamer can do (like Diamond Search). Every mode is a module with its own
- * configuration file (plugins/Interlive/modes/&lt;id&gt;.yml), its own menu and its own actions for the events.
+ * A mode is an interactive activity a streamer can do (like Diamond Search). Every mode is a module, delivered as an
+ * addon (a separate plugin that depends on Interlive) that registers its Mode with {@link ModeManager#register}.
+ * Each module has its own folder, plugins/Interlive/modules/&lt;id&gt;/, for its configuration.
  */
 public abstract class Mode {
-    /** Short name used in the configuration of the events, e.g. "diamond-search". */
+    /** Short name of the mode, used in the folder of the module and in the events, e.g. "diamondsearch". */
     public abstract String getId();
 
     public abstract String getName();
@@ -42,10 +47,34 @@ public abstract class Mode {
      */
     public abstract String onAction(Player player, String action, String[] args);
 
-    /** Reads the configuration file of the mode, saving the default one the first time. */
-    protected FileConfiguration loadConfig() {
-        File file = new File(ChatPointsTTV.getPlugin().getDataFolder(), "modes/" + getId() + ".yml");
-        if (!file.exists()) ChatPointsTTV.getPlugin().saveResource("modes/" + getId() + ".yml", false);
+    /**
+     * Opens the menu of this mode for a streamer (subject is their player name). The viewer is the streamer or an admin.
+     * Build it with the menu toolkit of Interlive (GUI.Menus.createModeMenu).
+     */
+    public abstract void openMenu(Player viewer, String subject);
+
+    /** Reads the configuration again (called when Interlive is reloaded). */
+    public void reload() {
+    }
+
+    /** The folder of this module: plugins/Interlive/modules/&lt;id&gt;/ */
+    public File getFolder() {
+        return ModeManager.getModuleFolder(getId());
+    }
+
+    /**
+     * Reads config.yml from the folder of the module. The first time, the default one is copied from the jar
+     * of the addon that owns the mode.
+     */
+    protected FileConfiguration loadConfig(Plugin owner) {
+        File file = new File(getFolder(), "config.yml");
+        if (!file.exists()) {
+            try (InputStream defaults = owner.getResource("config.yml")) {
+                if (defaults != null) Files.copy(defaults, file.toPath());
+            } catch (IOException e) {
+                ChatPointsTTV.log.warning("Interlive: Couldn't save the default configuration of " + getId() + ": " + e.getMessage());
+            }
+        }
         return YamlConfiguration.loadConfiguration(file);
     }
 }

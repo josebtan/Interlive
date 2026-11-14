@@ -1,0 +1,8 @@
+name: Interlive-DiamondSearch
+description: Diamond Search, a mode (interactive activity) for Interlive
+version: ${project.version}
+authors: [josebtan]
+website: https://github.com/josebtan/Interlive
+main: me.gosdev.interlive.diamondsearch.DiamondSearchAddon
+api-version: '1.13'
+depend: [Interlive]

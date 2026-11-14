@@ -33,7 +33,6 @@ import me.gosdev.chatpointsttv.ChatPointsTTV;
 import me.gosdev.chatpointsttv.Events.CPTTV_EventHandler;
 import me.gosdev.chatpointsttv.Events.Event;
 import me.gosdev.chatpointsttv.Events.EventType;
-import me.gosdev.chatpointsttv.Modes.DiamondSearchMode;
 import me.gosdev.chatpointsttv.Modes.Mode;
 import me.gosdev.chatpointsttv.Modes.ModeManager;
 import me.gosdev.chatpointsttv.Platforms;
@@ -92,7 +91,7 @@ public class Menus implements Listener {
     //  Helpers
     // ------------------------------------------------------------------------------------------
 
-    private static ItemStack item(Material material, String name, String... lore) {
+    public static ItemStack item(Material material, String name, String... lore) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
@@ -470,7 +469,7 @@ public class Menus implements Listener {
     // ------------------------------------------------------------------------------------------
 
     /** Closes the menu and uses the player's next chat message as the answer. "cancel" (or 60 seconds) goes back with onCancel. */
-    private static void prompt(Player p, String message, Consumer<String> onAnswer, Runnable onCancel) {
+    public static void prompt(Player p, String message, Consumer<String> onAnswer, Runnable onCancel) {
         p.closeInventory();
         p.sendMessage(ChatPointsTTV.msgPrefix + message + ChatColor.GRAY + " Type " + ChatColor.RED + "cancel" + ChatColor.GRAY + " to go back.");
 
@@ -694,94 +693,32 @@ public class Menus implements Listener {
     }
 
     private static void openMode(Player p, String subject, Mode mode) {
-        if (mode instanceof DiamondSearchMode) openDiamondSearch(p, subject, (DiamondSearchMode) mode);
-        else openModes(p, subject);
+        mode.openMenu(p, subject);
     }
 
-    public static void openDiamondSearch(Player p, String subject, DiamondSearchMode mode) {
-        MenuHolder h = create(MenuType.MODE_MENU, 36, "Diamond Search: " + subject, subject);
-        Player target = Bukkit.getPlayerExact(subject);
-        boolean active = target != null && mode.isActive(target);
-        int goal = target != null ? mode.getGoal(target) : mode.getDefaultGoal();
+    /**
+     * A menu of a mode, for the addons. The streamer it belongs to is the subject (their player name): that streamer and the admins
+     * can use it. Build it with set() and show it with open().
+     */
+    public static class ModeMenu {
+        private final MenuHolder holder;
 
-        List<String> status = new ArrayList<>();
-        status.add(ChatColor.GRAY + "Status: " + (active ? ChatColor.GREEN + "running" : ChatColor.RED + "stopped"));
-        if (active) status.add(ChatColor.GRAY + "Progress: " + ChatColor.WHITE + mode.getProgress(target) + "/" + goal);
-        if (target == null) status.add(ChatColor.RED + "The streamer must be online.");
-        status.add("");
-        status.add(ChatColor.YELLOW + "Click to refresh");
-        set(h, 4, item(Material.DIAMOND, ChatColor.AQUA + "Diamond Search", status.toArray(new String[0])), t -> openDiamondSearch(p, subject, mode));
-
-        int[] steps = {-10, -1, 1, 10};
-        int[] slots = {10, 11, 15, 16};
-        for (int i = 0; i < steps.length; i++) {
-            int step = steps[i];
-            set(h, slots[i], item(step < 0 ? Material.RED_CONCRETE : Material.LIME_CONCRETE,
-                (step < 0 ? ChatColor.RED : ChatColor.GREEN) + (step > 0 ? "+" : "") + step,
-                ChatColor.GRAY + "Changes the goal."),
-                t -> {
-                    Player streamer = Bukkit.getPlayerExact(subject);
-                    if (streamer == null) {
-                        p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + subject + " must be online.");
-                        return;
-                    }
-                    mode.setGoal(streamer, mode.getGoal(streamer) + step);
-                    openDiamondSearch(p, subject, mode);
-                });
+        private ModeMenu(MenuHolder holder) {
+            this.holder = holder;
         }
 
-        set(h, 13, item(Material.DIAMOND_ORE, ChatColor.GOLD + "Goal: " + ChatColor.WHITE + goal + " diamonds",
-            ChatColor.GRAY + "How many diamonds the streamer has to find.",
-            "",
-            ChatColor.YELLOW + "Click to type the goal in the chat"),
-            t -> prompt(p, "Type the number of diamonds to find.", answer -> {
-                Player streamer = Bukkit.getPlayerExact(subject);
-                try {
-                    int number = Integer.parseInt(answer);
-                    if (streamer == null) p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + subject + " must be online.");
-                    else mode.setGoal(streamer, number);
-                } catch (NumberFormatException e) {
-                    p.sendMessage(ChatColor.RED + "\"" + answer + "\" isn't a number.");
-                }
-                openDiamondSearch(p, subject, mode);
-            }, () -> openDiamondSearch(p, subject, mode)));
-
-        if (active) {
-            set(h, 20, item(Material.SPONGE, ChatColor.YELLOW + "Reset progress",
-                ChatColor.GRAY + "Sets the progress back to 0.",
-                "",
-                ChatColor.YELLOW + "Click to reset"),
-                t -> {
-                    mode.reset(target);
-                    openDiamondSearch(p, subject, mode);
-                });
+        public ModeMenu set(int slot, ItemStack item, Consumer<ClickType> action) {
+            Menus.set(holder, slot, item, action);
+            return this;
         }
 
-        if (target == null) {
-            set(h, 22, item(Material.GRAY_DYE, ChatColor.GRAY + "Start", ChatColor.RED + "The streamer must be online."), null);
-        } else if (active) {
-            set(h, 22, item(Material.RED_CONCRETE, ChatColor.RED + "Stop",
-                ChatColor.GRAY + "Ends the activity and removes the bar.",
-                "",
-                ChatColor.YELLOW + "Click to stop"),
-                t -> {
-                    mode.stop(target);
-                    openDiamondSearch(p, subject, mode);
-                });
-        } else {
-            set(h, 22, item(Material.LIME_CONCRETE, ChatColor.GREEN + "Start",
-                ChatColor.GRAY + "Shows the progress bar and gives the",
-                ChatColor.GRAY + "streamer instant mining.",
-                "",
-                ChatColor.YELLOW + "Click to start"),
-                t -> {
-                    mode.start(target);
-                    openDiamondSearch(p, subject, mode);
-                });
+        public void open(Player viewer) {
+            Menus.open(viewer, holder);
         }
+    }
 
-        set(h, 31, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openModes(p, subject));
-        open(p, h);
+    public static ModeMenu createModeMenu(int size, String title, String subject) {
+        return new ModeMenu(create(MenuType.MODE_MENU, size, title, subject));
     }
 
     /** Admin: what is running in each mode. */

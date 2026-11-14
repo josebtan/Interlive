@@ -65,7 +65,8 @@ Notas:
 | `{streamer}` | Jugador de Minecraft del streamer que originó el evento |
 | `{random:a\|b\|c}` | Una opción al azar cada vez que se ejecuta la acción |
 | `{TEXT}` | (Twitch) texto introducido en puntos de canal |
-| `{EVENT}` | (Twitch) info extra, p. ej. nombre de la recompensa |
+
+`{EVENT}` solo se puede usar en los textos de `locales.yml`, no en las acciones.
 
 Con `AMOUNT > 1` la opción de `{random:...}` se elige una sola vez para todas las entidades.
 

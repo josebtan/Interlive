@@ -1,4 +1,4 @@
-package me.gosdev.chatpointsttv.Modes;
+package me.gosdev.interlive.diamondsearch;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -22,19 +22,25 @@ import org.bukkit.boss.BossBar;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.util.Vector;
 
 import me.gosdev.chatpointsttv.ChatPointsTTV;
+import me.gosdev.chatpointsttv.GUI.Menus;
+import me.gosdev.chatpointsttv.Modes.Mode;
 import net.md_5.bungee.api.ChatColor;
 
 /**
  * Diamond Search: the streamer sets a goal of diamonds to find. A boss bar shows the progress, every diamond ore
- * the streamer mines adds to it and, while the mode is on, the streamer mines instantly.
+ * the streamer mines adds to it and, while the module is on, the streamer mines instantly, breaking a 3x3 area
+ * without item drops (the ores are never part of the area: they are mined one by one).
  * The viewers can add or remove progress and turn the blocks the streamer is looking at into a diamond vein
  * (actions "progress" and "vein").
  */
@@ -60,17 +66,26 @@ public class DiamondSearchMode extends Mode implements Listener {
         "REDSTONE_ORE", "LAPIS_ORE", "EMERALD_ORE", "DEEPSLATE_COAL_ORE", "DEEPSLATE_IRON_ORE", "DEEPSLATE_COPPER_ORE",
         "DEEPSLATE_GOLD_ORE", "DEEPSLATE_REDSTONE_ORE", "DEEPSLATE_LAPIS_ORE", "DEEPSLATE_EMERALD_ORE");
 
+    private final Plugin owner;
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
     private final Map<UUID, Integer> pendingGoals = new ConcurrentHashMap<>();
-    private final FileConfiguration config;
+    /** Streamers whose area is being broken right now: the block events we fire ourselves must not trigger the area again. */
+    private final Set<UUID> areaGuard = ConcurrentHashMap.newKeySet();
+    private FileConfiguration config;
 
-    public DiamondSearchMode() {
-        config = loadConfig();
+    public DiamondSearchMode(Plugin owner) {
+        this.owner = owner;
+        this.config = loadConfig(owner);
+    }
+
+    @Override
+    public void reload() {
+        config = loadConfig(owner);
     }
 
     @Override
     public String getId() {
-        return "diamond-search";
+        return "diamondsearch";
     }
 
     @Override
@@ -201,7 +216,7 @@ public class DiamondSearchMode extends Mode implements Listener {
         }
 
         if (config.getBoolean("STOP_ON_COMPLETE", true)) {
-            Bukkit.getScheduler().runTaskLater(ChatPointsTTV.getPlugin(), () -> {
+            Bukkit.getScheduler().runTaskLater(owner, () -> {
                 if (sessions.get(player.getUniqueId()) == session) stop(player);
             }, 20L * Math.max(0, config.getInt("STOP_DELAY", 10)));
         }
@@ -247,7 +262,7 @@ public class DiamondSearchMode extends Mode implements Listener {
     }
 
     // ------------------------------------------------------------------------------------------
-    //  Actions from the events: MODE diamond-search progress +3 | MODE diamond-search vein [blocks]
+    //  Actions from the events: MODE diamondsearch progress +3 | MODE diamondsearch vein [blocks]
     // ------------------------------------------------------------------------------------------
 
     @Override
@@ -257,14 +272,14 @@ public class DiamondSearchMode extends Mode implements Listener {
                 if (args.length < 1) return "\"progress\" needs an amount, like +3 or -2.";
                 Integer amount = parseInt(args[0]);
                 if (amount == null) return "Invalid amount \"" + args[0] + "\".";
-                Bukkit.getScheduler().runTask(ChatPointsTTV.getPlugin(), () -> adjust(player, amount));
+                Bukkit.getScheduler().runTask(owner, () -> adjust(player, amount));
                 return null;
             }
             case "vein": {
                 Integer size = args.length >= 1 ? parseInt(args[0]) : Integer.valueOf(config.getInt("VEIN_SIZE", 6));
                 if (size == null || size < 1) return "Invalid vein size.";
                 int finalSize = Math.min(size, 64);
-                Bukkit.getScheduler().runTask(ChatPointsTTV.getPlugin(), () -> makeVein(player, finalSize));
+                Bukkit.getScheduler().runTask(owner, () -> makeVein(player, finalSize));
                 return null;
             }
             default:
@@ -331,6 +346,12 @@ public class DiamondSearchMode extends Mode implements Listener {
         return material.name().endsWith("DIAMOND_ORE");
     }
 
+    /** Any ore (coal, iron, diamond...) and ancient debris. Ores are never part of the mining area. */
+    private boolean isOre(Material material) {
+        String name = material.name();
+        return name.endsWith("_ORE") || name.equals("ANCIENT_DEBRIS");
+    }
+
     private Material oreFor(Material original) {
         Material deepslate = Material.matchMaterial("DEEPSLATE_DIAMOND_ORE"); // Not in old versions
         if (deepslate != null && original.name().contains("DEEPSLATE")) return deepslate;
@@ -338,20 +359,82 @@ public class DiamondSearchMode extends Mode implements Listener {
     }
 
     // ------------------------------------------------------------------------------------------
-    //  Listeners
+    //  Mining
     // ------------------------------------------------------------------------------------------
 
     private String key(Block block) {
         return block.getWorld().getName() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ();
     }
 
-    @EventHandler(ignoreCancelled = true)
+    /**
+     * While the module is on: a diamond ore adds progress; an ore is mined on its own (with its normal drops);
+     * any other block is broken together with the blocks around it (a 3x3 area), without item drops.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent e) {
-        Session session = sessions.get(e.getPlayer().getUniqueId());
-        if (session == null || !isDiamondOre(e.getBlock().getType())) return;
-        if (session.placed.remove(key(e.getBlock()))) return; // The streamer placed it themselves
+        Player player = e.getPlayer();
+        Session session = sessions.get(player.getUniqueId());
+        if (session == null || areaGuard.contains(player.getUniqueId())) return; // Not doing the module, or an event we fired ourselves
 
-        adjust(e.getPlayer(), 1);
+        Block block = e.getBlock();
+        Material type = block.getType();
+
+        if (isDiamondOre(type) && !session.placed.remove(key(block))) adjust(player, 1); // Not placed by the streamer: it counts
+
+        if (isOre(type)) { // Ores are mined one by one
+            if (!config.getBoolean("ORE_ITEM_DROPS", true)) e.setDropItems(false);
+            return;
+        }
+
+        if (!config.getBoolean("AREA_ITEM_DROPS", false)) e.setDropItems(false);
+        if (config.getBoolean("AREA_BREAK", true)) breakArea(player, block);
+    }
+
+    /** Breaks the blocks around the one the streamer mined, in the plane that faces them. Ores, containers and unbreakable blocks are left alone. */
+    private void breakArea(Player player, Block center) {
+        int radius = Math.max(0, Math.min(config.getInt("AREA_RADIUS", 1), 3));
+        if (radius == 0) return;
+
+        Vector direction = player.getLocation().getDirection();
+        double x = Math.abs(direction.getX());
+        double y = Math.abs(direction.getY());
+        double z = Math.abs(direction.getZ());
+        boolean drops = config.getBoolean("AREA_ITEM_DROPS", false);
+
+        UUID id = player.getUniqueId();
+        areaGuard.add(id);
+        try {
+            for (int a = -radius; a <= radius; a++) {
+                for (int b = -radius; b <= radius; b++) {
+                    if (a == 0 && b == 0) continue;
+
+                    Block target;
+                    if (y >= x && y >= z) target = center.getRelative(a, 0, b); // Looking up or down: the horizontal plane
+                    else if (x >= z) target = center.getRelative(0, a, b); // Looking along X: the plane YZ
+                    else target = center.getRelative(a, b, 0); // Looking along Z: the plane XY
+
+                    if (!canBreakInArea(target)) continue;
+
+                    BlockBreakEvent event = new BlockBreakEvent(target, player); // So protection plugins can say no
+                    Bukkit.getPluginManager().callEvent(event);
+                    if (event.isCancelled()) continue;
+
+                    if (drops) target.breakNaturally(player.getInventory().getItemInMainHand());
+                    else target.setType(Material.AIR);
+                }
+            }
+        } finally {
+            areaGuard.remove(id);
+        }
+    }
+
+    private boolean canBreakInArea(Block block) {
+        if (block.isEmpty() || block.isLiquid()) return false;
+
+        Material type = block.getType();
+        if (isOre(type) || isUnbreakable(type)) return false;
+        if (type.name().equals("SPAWNER") || type.name().equals("MOB_SPAWNER")) return false;
+        return !(block.getState() instanceof InventoryHolder);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -360,7 +443,7 @@ public class DiamondSearchMode extends Mode implements Listener {
         if (session != null && isDiamondOre(e.getBlock().getType())) session.placed.add(key(e.getBlock()));
     }
 
-    /** Instant mining while the mode is on (except for blocks that can't be broken). */
+    /** Instant mining while the module is on (except for blocks that can't be broken). */
     @EventHandler(ignoreCancelled = true)
     public void onBlockDamage(BlockDamageEvent e) {
         if (!sessions.containsKey(e.getPlayer().getUniqueId()) || !config.getBoolean("INSTA_MINING", true)) return;
@@ -381,5 +464,96 @@ public class DiamondSearchMode extends Mode implements Listener {
         Session session = sessions.remove(e.getPlayer().getUniqueId());
         if (session != null) session.bar.removeAll();
         pendingGoals.remove(e.getPlayer().getUniqueId());
+    }
+
+    // ------------------------------------------------------------------------------------------
+    //  Menu
+    // ------------------------------------------------------------------------------------------
+
+    @Override
+    public void openMenu(Player p, String subject) {
+        Player target = Bukkit.getPlayerExact(subject);
+        boolean active = target != null && isActive(target);
+        int goal = target != null ? getGoal(target) : getDefaultGoal();
+        Menus.ModeMenu menu = Menus.createModeMenu(36, "Diamond Search: " + subject, subject);
+
+        List<String> status = new ArrayList<>();
+        status.add(ChatColor.GRAY + "Status: " + (active ? ChatColor.GREEN + "running" : ChatColor.RED + "stopped"));
+        if (active) status.add(ChatColor.GRAY + "Progress: " + ChatColor.WHITE + getProgress(target) + "/" + goal);
+        if (target == null) status.add(ChatColor.RED + "The streamer must be online.");
+        status.add("");
+        status.add(ChatColor.YELLOW + "Click to refresh");
+        menu.set(4, Menus.item(Material.DIAMOND, ChatColor.AQUA + "Diamond Search", status.toArray(new String[0])), t -> openMenu(p, subject));
+
+        int[] steps = {-10, -1, 1, 10};
+        int[] slots = {10, 11, 15, 16};
+        for (int i = 0; i < steps.length; i++) {
+            int step = steps[i];
+            menu.set(slots[i], Menus.item(step < 0 ? Material.RED_CONCRETE : Material.LIME_CONCRETE,
+                (step < 0 ? ChatColor.RED : ChatColor.GREEN) + (step > 0 ? "+" : "") + step,
+                ChatColor.GRAY + "Changes the goal."),
+                t -> {
+                    Player streamer = Bukkit.getPlayerExact(subject);
+                    if (streamer == null) {
+                        p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + subject + " must be online.");
+                        return;
+                    }
+                    setGoal(streamer, getGoal(streamer) + step);
+                    openMenu(p, subject);
+                });
+        }
+
+        menu.set(13, Menus.item(Material.DIAMOND_ORE, ChatColor.GOLD + "Goal: " + ChatColor.WHITE + goal + " diamonds",
+            ChatColor.GRAY + "How many diamonds the streamer has to find.",
+            "",
+            ChatColor.YELLOW + "Click to type the goal in the chat"),
+            t -> Menus.prompt(p, "Type the number of diamonds to find.", answer -> {
+                Player streamer = Bukkit.getPlayerExact(subject);
+                try {
+                    int number = Integer.parseInt(answer);
+                    if (streamer == null) p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + subject + " must be online.");
+                    else setGoal(streamer, number);
+                } catch (NumberFormatException e) {
+                    p.sendMessage(ChatColor.RED + "\"" + answer + "\" isn't a number.");
+                }
+                openMenu(p, subject);
+            }, () -> openMenu(p, subject)));
+
+        if (active) {
+            menu.set(20, Menus.item(Material.SPONGE, ChatColor.YELLOW + "Reset progress",
+                ChatColor.GRAY + "Sets the progress back to 0.",
+                "",
+                ChatColor.YELLOW + "Click to reset"),
+                t -> {
+                    reset(target);
+                    openMenu(p, subject);
+                });
+        }
+
+        if (target == null) {
+            menu.set(22, Menus.item(Material.GRAY_DYE, ChatColor.GRAY + "Start", ChatColor.RED + "The streamer must be online."), null);
+        } else if (active) {
+            menu.set(22, Menus.item(Material.RED_CONCRETE, ChatColor.RED + "Stop",
+                ChatColor.GRAY + "Ends the activity and removes the bar.",
+                "",
+                ChatColor.YELLOW + "Click to stop"),
+                t -> {
+                    stop(target);
+                    openMenu(p, subject);
+                });
+        } else {
+            menu.set(22, Menus.item(Material.LIME_CONCRETE, ChatColor.GREEN + "Start",
+                ChatColor.GRAY + "Shows the progress bar and gives the",
+                ChatColor.GRAY + "streamer instant 3x3 mining.",
+                "",
+                ChatColor.YELLOW + "Click to start"),
+                t -> {
+                    start(target);
+                    openMenu(p, subject);
+                });
+        }
+
+        menu.set(31, Menus.item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> Menus.openModes(p, subject));
+        menu.open(p);
     }
 }
