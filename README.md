@@ -72,7 +72,7 @@ The actions are ignored if the module isn't running for the streamer.
 **Diamond Search** (`Interlive-DiamondSearch.jar`, `modules/diamondsearch/`):
 - The streamer sets a goal of diamonds to find, and starts it from the menu.
 - A boss bar shows the progress and the **wins**. Every diamond ore the streamer mines adds one. Every time the goal is completed the wins go up and a new round starts; the wins are reset when the module stops.
-- While it's on, the streamer is in adventure mode with infinite night vision and an unbreakable pickaxe, and mines instantly, breaking a 3x3 area. Ores are never part of the area: they are mined one by one. Nothing drops any items. Everything is given back when it stops.
+- While it's on, the streamer keeps their game mode (it is never changed) and gets infinite night vision and an unbreakable pickaxe, and mines instantly, breaking a 3x3 area. Ores are never part of the area: they are mined one by one. Nothing drops any items. Everything is given back when it stops.
 - The viewers can interact through the events:
   - `MODE diamondsearch progress +3`: adds to the progress (a negative number removes).
   - `MODE diamondsearch vein [blocks]`: turns the blocks the streamer is looking at into a diamond vein.

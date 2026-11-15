@@ -70,7 +70,7 @@
 #  ACTIONS
 # ----------------------------------------------------------------------------------
 #  Format:
-#      SPAWN {ENTITY_NAME} [AMOUNT] [TARGET PLAYER]
+#      SPAWN {ENTITY_NAME} [AMOUNT] [TARGET PLAYER] [LIFETIME=seconds] [TAME=true|false] [AGE=BABY|ADULT] [COLLAR=color]
 #      RUN {TARGET PLAYER / "TARGET" / "CONSOLE"} {COMMAND}
 #      GIVE {ITEM} [AMOUNT] [TARGET PLAYER]
 #      EFFECT {EFFECT NAME / "RANDOM"} {STRENGTH} {DURATION IN SECONDS} [TARGET PLAYER]
@@ -87,6 +87,13 @@
 #      {} = Required      [] = Optional
 #
 #  Notes:
+#   - SPAWN options (KEY=VALUE at the end of the action, any order, all optional):
+#         LIFETIME=<seconds>   Each mob disappears after that time. Without it, the mob stays.
+#         TAME=<true|false>    Tameable mobs (wolf, cat, parrot, horse...) appear tamed by the streamer and follow
+#                              and obey them (right click to sit or stand). true by default; TAME=false leaves them wild.
+#         AGE=<BABY|ADULT>     Baby or adult.
+#         COLLAR=<color>       Collar color (wolves and cats): RED, BLUE, LIME, WHITE... (DyeColor names).
+#         Example: SPAWN WOLF 2 {streamer} AGE=BABY COLLAR=BLUE LIFETIME=60
 #   - RUN CONSOLE runs the command as the console. RUN {PLAYER} runs it as that player
 #     (it needs their permissions). RUN TARGET runs it as the streamer.
 #   - RUN removes ALL slashes "/" from the command, so "title ..." and "/title ..." are

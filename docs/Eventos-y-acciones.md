@@ -30,7 +30,7 @@ Para eventos de un canal concreto, pon las acciones dentro de una lista con el n
 ## Acciones
 
 ```
-SPAWN {ENTIDAD} [CANTIDAD] [JUGADOR]
+SPAWN {ENTIDAD} [CANTIDAD] [JUGADOR] [LIFETIME=s] [TAME=true|false] [AGE=BABY|ADULT] [COLLAR=color]
 RUN {JUGADOR | TARGET | CONSOLE} {COMANDO}
 GIVE {ITEM} [CANTIDAD] [JUGADOR]
 EFFECT {EFECTO | RANDOM} {FUERZA} {SEGUNDOS} [JUGADOR]
@@ -55,6 +55,35 @@ Notas:
 - `CUSTOM_MSG` cambia el texto de la alerta (acepta `{USER}` y `{AMOUNT}`).
 - En comandos `title`, envía el subtítulo **antes** que el título.
 - Una acción sin jugador objetivo (y `RUN TARGET`, `SHUFFLE ALL`) afecta solo al streamer del evento.
+
+## Opciones de `SPAWN`
+
+Van **al final** de la acción, como `CLAVE=valor`, en cualquier orden. Todas son opcionales.
+
+| Opción | Valores | Descripción |
+| --- | --- | --- |
+| `LIFETIME=<segundos>` | número ≥ 0 | Tiempo de vida de **cada** mob. Al acabar, desaparece. Sin la opción (o con `0`) no desaparece nunca |
+| `TAME=<true\|false>` | `true` (defecto) / `false` | Los mobs domesticables (lobo, gato, loro, caballo…) aparecen **domesticados por el streamer**. `TAME=false` los deja salvajes |
+| `AGE=<BABY\|ADULT>` | `BABY` / `ADULT` | Cría o adulto. Sin la opción, el mob sale como sea por defecto |
+| `COLLAR=<color>` | `RED`, `BLUE`, `LIME`, `WHITE`… | Color del collar (lobos y gatos). Sin la opción, el collar por defecto |
+
+Un mob domesticado sigue a su dueño (el streamer) y le obedece con los controles normales de Minecraft: **clic derecho para sentarse o levantarse** (en el lobo y el gato).
+
+```yaml
+# 3 lobos cachorro domesticados, con collar azul, que desaparecen a los 60 segundos
+- SPAWN WOLF 3 {streamer} AGE=BABY COLLAR=BLUE LIFETIME=60
+
+# Un lobo salvaje (hostil si lo atacan) que dura 30 segundos
+- SPAWN WOLF 1 {streamer} TAME=false LIFETIME=30
+
+# Un lobo con collar de color aleatorio
+- SPAWN WOLF 1 {streamer} COLLAR={random:RED|BLUE|LIME|YELLOW}
+```
+
+Notas:
+- `LIFETIME`, `AGE` y `COLLAR` funcionan con cualquier mob al que le apliquen (`COLLAR` solo si tiene collar; en gatos hace falta Minecraft 1.14 o superior).
+- Si el mob está en un chunk descargado cuando acaba el tiempo, se queda hasta que el chunk se cargue y se vuelva a procesar (es decir, no se elimina a distancia).
+- Una opción mal escrita muestra un error en la consola y la acción no se ejecuta.
 
 ## Etiquetas
 
