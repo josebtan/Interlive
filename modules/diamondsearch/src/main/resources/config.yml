@@ -7,7 +7,8 @@
 #  The streamer sets a goal of diamonds to find. A boss bar shows the progress and the wins, and every
 #  diamond ore they mine adds one. Every time the goal is completed the wins go up by one and a new
 #  round starts. The wins are reset when the module stops.
-#  While the module is on, the streamer is in adventure mode with infinite night vision, holds an
+#  While the module is on, the streamer keeps their game mode (it is never changed: in survival they
+#  stay in survival), has infinite night vision, holds an
 #  unbreakable pickaxe and mines instantly, breaking a 3x3 area (ores are never part of the area: they
 #  are mined one by one). Nothing drops any items. Everything is given back when the module stops.
 #  The viewers can interact through the events (tiktok.yml / twitch.yml):
@@ -25,22 +26,12 @@ MAX_GOAL: 1000
 # The streamer mines instantly while the module is on.
 INSTA_MINING: true
 
-# While the module is on, the streamer is put in adventure mode (their game mode comes back when it stops).
-# Adventure mode needs the pickaxe: it is given "can break" data so it can break blocks. If the server
-# version doesn't accept it, the streamer stays in their game mode.
-ADVENTURE_MODE: true
 # Infinite night vision while the module is on.
 NIGHT_VISION: true
 # The unbreakable pickaxe the streamer receives (taken back when the module stops).
 GIVE_PICKAXE: true
 PICKAXE_MATERIAL: DIAMOND_PICKAXE
 PICKAXE_NAME: "&bDiamond Search Pickaxe"
-# Blocks the pickaxe can break in adventure mode: block ids or tags (#minecraft:...).
-PICKAXE_CAN_BREAK:
-  - "#minecraft:mineable/pickaxe"
-  - "#minecraft:mineable/shovel"
-  - "#minecraft:mineable/axe"
-
 # Mining area. Breaking a block also breaks the blocks around it, in the plane facing the streamer
 # (RADIUS 1 = 3x3, 2 = 5x5, maximum 3). Ores are never part of the area: they are mined one by one.
 # Blocks of the area are broken only if protection plugins allow it. Chests, furnaces and other
