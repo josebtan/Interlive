@@ -28,6 +28,7 @@ import me.gosdev.chatpointsttv.TikTok.TikTokClient;
 import me.gosdev.chatpointsttv.Twitch.TwitchClient;
 import me.gosdev.chatpointsttv.Utils.AccountsManager;
 import me.gosdev.chatpointsttv.Utils.FollowerLog;
+import me.gosdev.chatpointsttv.Utils.MobLifetimeManager;
 import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -250,6 +251,7 @@ public class ChatPointsTTV extends JavaPlugin {
 
         pm.registerEvents(new Menus(), this); // In-game menus (/cpttv menu)
         ModeManager.init(this); // Modes (interactive activities for the streamers)
+        MobLifetimeManager.init(this); // Mobs spawned with LIFETIME=... (they survive restarts and unloaded chunks)
 
         pm.registerEvents(new Listener() {
             @EventHandler
@@ -286,6 +288,7 @@ public class ChatPointsTTV extends JavaPlugin {
     @Override
     public void onDisable() {
         ModeManager.shutdown(); // Stops every mode and removes their boss bars
+        MobLifetimeManager.shutdown(); // Saves the lifetime of the spawned mobs
         if (twitch != null) twitch.stop(Bukkit.getConsoleSender());
         if (tiktok != null) tiktok.stop(Bukkit.getConsoleSender());
         FollowerLog.stop();

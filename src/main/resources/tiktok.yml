@@ -88,7 +88,8 @@
 #
 #  Notes:
 #   - SPAWN options (KEY=VALUE at the end of the action, any order, all optional):
-#         LIFETIME=<seconds>   Each mob disappears after that time. Without it, the mob stays.
+#         LIFETIME=<seconds>   Each mob disappears after that time (real time), even if the server restarts or
+#                              its chunk is unloaded. Without it, the mob stays.
 #         TAME=<true|false>    Tameable mobs (wolf, cat, parrot, horse...) appear tamed by the streamer and follow
 #                              and obey them (right click to sit or stand). true by default; TAME=false leaves them wild.
 #         AGE=<BABY|ADULT>     Baby or adult.

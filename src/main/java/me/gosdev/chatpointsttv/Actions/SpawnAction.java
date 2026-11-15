@@ -14,6 +14,7 @@ import org.bukkit.entity.Wolf;
 import org.bukkit.entity.Zombie;
 
 import me.gosdev.chatpointsttv.ChatPointsTTV;
+import me.gosdev.chatpointsttv.Utils.MobLifetimeManager;
 
 public class SpawnAction extends BaseAction {
     /** Optional settings of a SPAWN action: LIFETIME=, TAME=, AGE= and COLLAR=. Null means "not set". */
@@ -114,12 +115,9 @@ public class SpawnAction extends BaseAction {
         }
     }
 
-    /** LIFETIME=<seconds>: removes the mob when its time is up (if it is still there). */
+    /** LIFETIME=<seconds>: the mob disappears when its time is up, even after a restart or in an unloaded chunk. */
     private void scheduleRemoval(Entity e) {
         if (options.lifetimeSeconds == null || options.lifetimeSeconds <= 0) return;
-
-        Bukkit.getScheduler().runTaskLater(ChatPointsTTV.getPlugin(), () -> {
-            if (e.isValid()) e.remove();
-        }, options.lifetimeSeconds * 20L);
+        MobLifetimeManager.track(e, options.lifetimeSeconds);
     }
 }
