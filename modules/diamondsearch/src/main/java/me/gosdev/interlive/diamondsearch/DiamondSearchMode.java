@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
@@ -193,31 +194,46 @@ public class DiamondSearchMode extends Mode implements Listener {
         sessions.put(player.getUniqueId(), session);
 
         // The pickaxe. In adventure mode it can only break blocks if it carries "can break" data.
-        boolean givePickaxe = config.getBoolean("GIVE_PICKAXE", true);
-        ItemStack pickaxe = createPickaxe();
-        boolean canBreak = false;
-        if (givePickaxe && config.getBoolean("ADVENTURE_MODE", true)) {
-            ItemStack withData = addCanBreak(pickaxe);
-            if (withData != null) {
-                pickaxe = withData;
-                canBreak = true;
-            } else {
-                player.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "This server version doesn't allow giving the pickaxe permission to break blocks in adventure mode, so you stay in your game mode.");
-                ChatPointsTTV.log.warning("Interlive-DiamondSearch: Couldn't add \"can break\" data to the pickaxe. Adventure mode isn't used.");
-            }
+        boolean[] canBreak = {false};
+        if (config.getBoolean("GIVE_PICKAXE", true)) {
+            attempt(player, "give the pickaxe", () -> {
+                ItemStack pickaxe = createPickaxe();
+                if (config.getBoolean("ADVENTURE_MODE", true)) {
+                    ItemStack withData = addCanBreak(pickaxe);
+                    if (withData != null) {
+                        pickaxe = withData;
+                        canBreak[0] = true;
+                    } else {
+                        player.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "This server version doesn't allow giving the pickaxe permission to break blocks in adventure mode, so you stay in your game mode.");
+                        owner.getLogger().warning("Couldn't add \"can break\" data to the pickaxe (server " + Bukkit.getBukkitVersion() + "). Adventure mode isn't used.");
+                    }
+                }
+                givePickaxe(player, session, pickaxe);
+            });
         }
-        if (givePickaxe) givePickaxe(player, session, pickaxe);
 
-        if (canBreak) {
-            session.adventure = true;
-            player.setGameMode(GameMode.ADVENTURE);
+        if (canBreak[0]) {
+            attempt(player, "switch to adventure mode", () -> {
+                player.setGameMode(GameMode.ADVENTURE);
+                session.adventure = true;
+            });
         }
         if (config.getBoolean("NIGHT_VISION", true)) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, Integer.MAX_VALUE, 0, false, false));
+            attempt(player, "apply night vision", () -> player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, Integer.MAX_VALUE, 0, false, false)));
         }
 
-        updateBar(player, session);
+        attempt(player, "update the boss bar", () -> updateBar(player, session));
         player.sendMessage(ChatPointsTTV.msgPrefix + "Diamond Search started! Goal: " + ChatColor.AQUA + session.goal + " diamonds" + ChatColor.WHITE + ".");
+    }
+
+    /** Runs a step of the module. If it fails, the error goes to the console and to the streamer, and the other steps still run. */
+    private void attempt(Player player, String what, Runnable step) {
+        try {
+            step.run();
+        } catch (Throwable t) {
+            owner.getLogger().log(Level.WARNING, "Couldn't " + what + " for " + player.getName(), t);
+            player.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "Couldn't " + what + ". The details are in the server console.");
+        }
     }
 
     @Override
@@ -241,15 +257,21 @@ public class DiamondSearchMode extends Mode implements Listener {
 
     /** Takes back everything the module gave the streamer. The wins are gone with the session. */
     private void cleanup(Player player, Session session) {
-        session.bar.removeAll();
+        try {
+            session.bar.removeAll();
+        } catch (Throwable t) {
+            owner.getLogger().log(Level.WARNING, "Couldn't remove the boss bar of " + player.getName(), t);
+        }
         if (!player.isOnline()) return;
 
-        removePickaxes(player);
-        PlayerInventory inventory = player.getInventory();
-        if (session.displaced != null && session.displacedSlot >= 0) inventory.setItem(session.displacedSlot, session.displaced);
-
-        player.removePotionEffect(PotionEffectType.NIGHT_VISION);
-        if (session.adventure && session.previousMode != null) player.setGameMode(session.previousMode);
+        attempt(player, "take the pickaxe back", () -> {
+            removePickaxes(player);
+            if (session.displaced != null && session.displacedSlot >= 0) player.getInventory().setItem(session.displacedSlot, session.displaced);
+        });
+        attempt(player, "remove night vision", () -> player.removePotionEffect(PotionEffectType.NIGHT_VISION));
+        if (session.adventure && session.previousMode != null) {
+            attempt(player, "restore your game mode", () -> player.setGameMode(session.previousMode));
+        }
     }
 
     public void reset(Player player) {
@@ -313,7 +335,11 @@ public class DiamondSearchMode extends Mode implements Listener {
             meta.setDisplayName(color(config.getString("PICKAXE_NAME", "&bDiamond Search Pickaxe")));
             meta.setLore(Arrays.asList(PICKAXE_MARK));
             meta.setUnbreakable(true);
-            meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+            try {
+                meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
+            } catch (Throwable ignored) {
+                // Only hides the "Unbreakable" line
+            }
             item.setItemMeta(meta);
         }
         return item;
@@ -335,14 +361,19 @@ public class DiamondSearchMode extends Mode implements Listener {
             "{CanDestroy:[" + ids + "]}" // Older versions
         };
 
-        for (String arguments : attempts) {
+        Throwable firstError = null;
+        for (int i = 0; i < attempts.length; i++) {
             try {
-                ItemStack modified = Bukkit.getUnsafe().modifyItemStack(base.clone(), arguments);
-                if (modified != null && !modified.isSimilar(base)) return modified; // If nothing changed, the format wasn't accepted
+                ItemStack modified = Bukkit.getUnsafe().modifyItemStack(base.clone(), attempts[i]);
+                if (modified != null && !modified.isSimilar(base)) { // If nothing changed, the format wasn't accepted
+                    owner.getLogger().info("The pickaxe got its \"can break\" data with format " + (i + 1) + " of " + attempts.length + ".");
+                    return modified;
+                }
             } catch (Exception | LinkageError e) {
-                // Try the next format
+                if (firstError == null) firstError = e;
             }
         }
+        if (firstError != null) owner.getLogger().log(Level.WARNING, "None of the \"can break\" formats worked on " + Bukkit.getBukkitVersion(), firstError);
         return null;
     }
 
@@ -719,8 +750,11 @@ public class DiamondSearchMode extends Mode implements Listener {
                 "",
                 ChatColor.YELLOW + "Click to stop"),
                 t -> {
-                    stop(target);
-                    openMenu(p, subject);
+                    try {
+                        stop(target);
+                    } finally {
+                        openMenu(p, subject);
+                    }
                 });
         } else {
             menu.set(22, Menus.item(Material.LIME_CONCRETE, ChatColor.GREEN + "Start",
@@ -729,8 +763,11 @@ public class DiamondSearchMode extends Mode implements Listener {
                 "",
                 ChatColor.YELLOW + "Click to start"),
                 t -> {
-                    start(target);
-                    openMenu(p, subject);
+                    try {
+                        start(target);
+                    } finally {
+                        openMenu(p, subject);
+                    }
                 });
         }
 
