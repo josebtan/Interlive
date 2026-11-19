@@ -3,6 +3,7 @@ package me.gosdev.chatpointsttv.Events;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.Set;
 import org.apache.commons.lang3.EnumUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
@@ -156,17 +158,63 @@ public class CPTTV_EventHandler {
                                 notifyFailure(parts[0], errorStr + "Entity " + parts[1].toUpperCase() + " does not exist.");
                                 continue;
                             }
-                            if (parts.length > 2) {
-                                act_amount = Integer.valueOf(parts[2]);
+
+                            // Positional arguments: [AMOUNT] [PLAYER]. Options (KEY=VALUE) can go after them: LIFETIME, TAME, AGE, COLLAR.
+                            SpawnAction.Options spawnOptions = new SpawnAction.Options();
+                            List<String> spawnArgs = new ArrayList<>();
+                            String optionError = null;
+                            for (int i = 2; i < parts.length; i++) {
+                                int eq = parts[i].indexOf('=');
+                                if (eq < 0) {
+                                    spawnArgs.add(parts[i]);
+                                    continue;
+                                }
+                                String key = parts[i].substring(0, eq).toUpperCase();
+                                String value = parts[i].substring(eq + 1);
+                                switch (key) {
+                                    case "LIFETIME":
+                                        try {
+                                            spawnOptions.lifetimeSeconds = Integer.valueOf(value);
+                                            if (spawnOptions.lifetimeSeconds < 0) optionError = "LIFETIME can't be negative.";
+                                        } catch (NumberFormatException ex) {
+                                            optionError = "LIFETIME must be a number of seconds, not \"" + value + "\".";
+                                        }
+                                        break;
+                                    case "TAME":
+                                        if (value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false")) spawnOptions.tame = Boolean.valueOf(value);
+                                        else optionError = "TAME must be true or false, not \"" + value + "\".";
+                                        break;
+                                    case "AGE":
+                                        if (value.equalsIgnoreCase("BABY")) spawnOptions.baby = true;
+                                        else if (value.equalsIgnoreCase("ADULT")) spawnOptions.baby = false;
+                                        else optionError = "AGE must be BABY or ADULT, not \"" + value + "\".";
+                                        break;
+                                    case "COLLAR":
+                                        if (EnumUtils.isValidEnum(DyeColor.class, value.toUpperCase())) spawnOptions.collar = DyeColor.valueOf(value.toUpperCase());
+                                        else optionError = "COLLAR \"" + value + "\" is not a valid color (RED, BLUE, LIME, WHITE...).";
+                                        break;
+                                    default:
+                                        optionError = "Unknown option \"" + key + "\". Valid ones: LIFETIME, TAME, AGE, COLLAR.";
+                                        break;
+                                }
+                                if (optionError != null) break;
                             }
-                            if (parts.length > 3) {
-                                target = Bukkit.getPlayer(parts[3]);
+                            if (optionError != null) {
+                                notifyFailure(parts[0], errorStr + optionError);
+                                continue;
+                            }
+
+                            if (spawnArgs.size() > 0) {
+                                act_amount = Integer.valueOf(spawnArgs.get(0));
+                            }
+                            if (spawnArgs.size() > 1) {
+                                target = Bukkit.getPlayer(spawnArgs.get(1));
                                 if (target == null || !target.isOnline()) {
-                                    notifyFailure(parts[0], errorStr + "Couldn't find player " + parts[3] + ".");
+                                    notifyFailure(parts[0], errorStr + "Couldn't find player " + spawnArgs.get(1) + ".");
                                     continue;
                                 }
                             }
-                            action = new SpawnAction(EntityType.valueOf(parts[1]), nameSpawnedMobs ? chatter : null, Optional.ofNullable(act_amount), target, shouldGlow);
+                            action = new SpawnAction(EntityType.valueOf(parts[1].toUpperCase()), nameSpawnedMobs ? chatter : null, Optional.ofNullable(act_amount), target, shouldGlow, spawnOptions);
                             break;
                         case "RUN":
                             String text = "";

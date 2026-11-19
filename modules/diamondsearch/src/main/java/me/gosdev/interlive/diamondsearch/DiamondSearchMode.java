@@ -12,10 +12,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
-import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -52,8 +50,8 @@ import net.md_5.bungee.api.ChatColor;
 
 /**
  * Diamond Search: the streamer sets a goal of diamonds to find. A boss bar shows the progress and the wins (every time the
- * goal is completed the wins go up, and they are reset when the module stops). While the module is on the streamer is in
- * adventure mode with infinite night vision and an unbreakable pickaxe, mines instantly, breaking a 3x3 area (the ores are
+ * goal is completed the wins go up, and they are reset when the module stops). While the module is on the streamer stays in
+ * the game mode they already had (it is never changed) with infinite night vision and an unbreakable pickaxe, mines instantly, breaking a 3x3 area (the ores are
  * never part of the area: they are mined one by one), and nothing drops any items.
  * The viewers can add or remove progress and turn the blocks the streamer is looking at into a diamond vein
  * (actions "progress" and "vein").
@@ -65,8 +63,6 @@ public class DiamondSearchMode extends Mode implements Listener {
         private int wins;
         private boolean completed;
         private final BossBar bar;
-        private GameMode previousMode;
-        private boolean adventure;
         /** Item the pickaxe replaced in the hotbar (given back when the module stops). */
         private ItemStack displaced;
         private int displacedSlot = -1;
@@ -80,7 +76,6 @@ public class DiamondSearchMode extends Mode implements Listener {
     }
 
     private static final String PICKAXE_MARK = ChatColor.DARK_GRAY + "Interlive - Diamond Search";
-    private static final List<String> DEFAULT_CAN_BREAK = Arrays.asList("#minecraft:mineable/pickaxe", "#minecraft:mineable/shovel", "#minecraft:mineable/axe");
 
     private static final List<String> DEFAULT_REPLACEABLE = Arrays.asList(
         "STONE", "GRANITE", "DIORITE", "ANDESITE", "DEEPSLATE", "TUFF", "CALCITE", "DIRT", "COARSE_DIRT", "PODZOL", "GRASS_BLOCK",
@@ -182,41 +177,19 @@ public class DiamondSearchMode extends Mode implements Listener {
     }
 
     /**
-     * Starts the module for a streamer: adventure mode, night vision, an unbreakable pickaxe and the boss bar.
+     * Starts the module for a streamer: night vision, an unbreakable pickaxe and the boss bar. The game mode is not changed.
      * Must be called from the main thread.
      */
     public void start(Player player) {
         if (isActive(player)) return;
 
         Session session = new Session(getGoal(player), Bukkit.createBossBar("", parseColor("BOSSBAR_COLOR", BarColor.BLUE), parseStyle()));
-        session.previousMode = player.getGameMode();
         session.bar.addPlayer(player);
         sessions.put(player.getUniqueId(), session);
 
-        // The pickaxe. In adventure mode it can only break blocks if it carries "can break" data.
-        boolean[] canBreak = {false};
+        // The pickaxe. The streamer keeps their game mode (in survival the pickaxe breaks blocks as usual).
         if (config.getBoolean("GIVE_PICKAXE", true)) {
-            attempt(player, "give the pickaxe", () -> {
-                ItemStack pickaxe = createPickaxe();
-                if (config.getBoolean("ADVENTURE_MODE", true)) {
-                    ItemStack withData = addCanBreak(pickaxe);
-                    if (withData != null) {
-                        pickaxe = withData;
-                        canBreak[0] = true;
-                    } else {
-                        player.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "This server version doesn't allow giving the pickaxe permission to break blocks in adventure mode, so you stay in your game mode.");
-                        owner.getLogger().warning("Couldn't add \"can break\" data to the pickaxe (server " + Bukkit.getBukkitVersion() + "). Adventure mode isn't used.");
-                    }
-                }
-                givePickaxe(player, session, pickaxe);
-            });
-        }
-
-        if (canBreak[0]) {
-            attempt(player, "switch to adventure mode", () -> {
-                player.setGameMode(GameMode.ADVENTURE);
-                session.adventure = true;
-            });
+            attempt(player, "give the pickaxe", () -> givePickaxe(player, session, createPickaxe()));
         }
         if (config.getBoolean("NIGHT_VISION", true)) {
             attempt(player, "apply night vision", () -> player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, Integer.MAX_VALUE, 0, false, false)));
@@ -269,9 +242,6 @@ public class DiamondSearchMode extends Mode implements Listener {
             if (session.displaced != null && session.displacedSlot >= 0) player.getInventory().setItem(session.displacedSlot, session.displaced);
         });
         attempt(player, "remove night vision", () -> player.removePotionEffect(PotionEffectType.NIGHT_VISION));
-        if (session.adventure && session.previousMode != null) {
-            attempt(player, "restore your game mode", () -> player.setGameMode(session.previousMode));
-        }
     }
 
     public void reset(Player player) {
@@ -343,38 +313,6 @@ public class DiamondSearchMode extends Mode implements Listener {
             item.setItemMeta(meta);
         }
         return item;
-    }
-
-    /**
-     * Gives the item "can break" data (what lets a player in adventure mode break blocks), using the format of the server version.
-     * Returns null if the version doesn't accept any of the formats.
-     */
-    private ItemStack addCanBreak(ItemStack base) {
-        List<String> blocks = config.isList("PICKAXE_CAN_BREAK") ? config.getStringList("PICKAXE_CAN_BREAK") : DEFAULT_CAN_BREAK;
-        if (blocks.isEmpty()) return null;
-
-        String predicates = blocks.stream().map(block -> "{blocks:\"" + block + "\"}").collect(Collectors.joining(","));
-        String ids = blocks.stream().map(block -> "\"" + block + "\"").collect(Collectors.joining(","));
-        String[] attempts = {
-            "[can_break=[" + predicates + "]]", // Minecraft 1.21.5 and newer
-            "[can_break={predicates:[" + predicates + "],show_in_tooltip:false}]", // 1.20.5 to 1.21.4
-            "{CanDestroy:[" + ids + "]}" // Older versions
-        };
-
-        Throwable firstError = null;
-        for (int i = 0; i < attempts.length; i++) {
-            try {
-                ItemStack modified = Bukkit.getUnsafe().modifyItemStack(base.clone(), attempts[i]);
-                if (modified != null && !modified.isSimilar(base)) { // If nothing changed, the format wasn't accepted
-                    owner.getLogger().info("The pickaxe got its \"can break\" data with format " + (i + 1) + " of " + attempts.length + ".");
-                    return modified;
-                }
-            } catch (Exception | LinkageError e) {
-                if (firstError == null) firstError = e;
-            }
-        }
-        if (firstError != null) owner.getLogger().log(Level.WARNING, "None of the \"can break\" formats worked on " + Bukkit.getBukkitVersion(), firstError);
-        return null;
     }
 
     private void givePickaxe(Player player, Session session, ItemStack pickaxe) {
@@ -758,8 +696,8 @@ public class DiamondSearchMode extends Mode implements Listener {
                 });
         } else {
             menu.set(22, Menus.item(Material.LIME_CONCRETE, ChatColor.GREEN + "Start",
-                ChatColor.GRAY + "Adventure mode, night vision, an unbreakable",
-                ChatColor.GRAY + "pickaxe and instant 3x3 mining, with no drops.",
+                ChatColor.GRAY + "Night vision, an unbreakable pickaxe and instant",
+                ChatColor.GRAY + "3x3 mining, with no drops. Your game mode stays.",
                 "",
                 ChatColor.YELLOW + "Click to start"),
                 t -> {

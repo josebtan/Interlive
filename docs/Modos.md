@@ -30,10 +30,9 @@ Se ignora si el módulo no está activo para ese streamer. El nombre del módulo
 
 El streamer fija una meta de diamantes y lo inicia desde su menú. Una barra de jefe muestra el progreso y los **wins**, y cada mena de diamante que mina suma uno (las que coloque él mismo no cuentan).
 
-**Al activarlo, el streamer recibe:**
-- **Modo aventura** (al detenerlo vuelve a su modo anterior).
+**Al activarlo, el streamer mantiene su modo de juego** (si está en supervivencia, sigue en supervivencia; el módulo nunca lo cambia) **y recibe:**
 - **Visión nocturna infinita.**
-- **Un pico que no se rompe**, que puede romper bloques en modo aventura. No se puede tirar y desaparece al detener el módulo.
+- **Un pico que no se rompe.** No se puede tirar y desaparece al detener el módulo.
 - Minado **instantáneo**.
 
 **Minado mientras está activo:**
@@ -58,11 +57,9 @@ MODE diamondsearch vein [bloques]   # convierte los bloques que mira el streamer
 | --- | --- | --- |
 | `GOAL` / `MIN_GOAL` / `MAX_GOAL` | 10 / 1 / 1000 | Meta por defecto y límites |
 | `INSTA_MINING` | `true` | Minado instantáneo |
-| `ADVENTURE_MODE` | `true` | Poner al streamer en modo aventura (necesita el pico). Si la versión del servidor no lo permite, se queda en su modo |
 | `NIGHT_VISION` | `true` | Visión nocturna infinita |
 | `GIVE_PICKAXE` | `true` | Dar el pico irrompible |
 | `PICKAXE_MATERIAL`, `PICKAXE_NAME` | `DIAMOND_PICKAXE`, `&bDiamond Search Pickaxe` | Material y nombre del pico |
-| `PICKAXE_CAN_BREAK` | etiquetas de pico, pala y hacha | Bloques o etiquetas (`#minecraft:...`) que el pico puede romper en modo aventura |
 | `AREA_BREAK` | `true` | Romper un área alrededor del bloque minado |
 | `AREA_RADIUS` | 1 | 1 = 3x3, 2 = 5x5 (máximo 3) |
 | `AREA_ITEM_DROPS` | `false` | Si los bloques sueltan objetos y experiencia |
