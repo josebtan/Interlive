@@ -1,7 +1,8 @@
 package me.gosdev.chatpointsttv.TikTok;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Optional;
 
 import io.github.jwdeveloper.tiktok.data.events.gift.TikTokGiftComboEvent;
@@ -19,51 +20,59 @@ import me.gosdev.chatpointsttv.Platforms;
 import me.gosdev.chatpointsttv.Utils.FollowerLog;
 
 public class TikTokEvents {
-    public HashMap<String, Combo> activeCombos = new HashMap<>();
+    public Map<String, Combo> activeCombos = new ConcurrentHashMap<>();
 
     public void onLike(TikTokLikeEvent event, String hostName) {
-        String userId = event.getUser().getId().toString();
-        if (activeCombos.containsKey(userId)) {
-            activeCombos.get(userId).add(event.getLikes());
-            //ChatPointsTTV.log.info(event.getUser().getName() + " Added likes: " + event.getLikes());
+        // One combo per viewer AND per live: a viewer in two lives (or two test users) must not share a combo
+        String key = Combo.keyOf(hostName, event.getUser().getId().toString(), event.getUser().getName().toString());
+        Combo combo = activeCombos.get(key);
+        if (combo != null) {
+            combo.add(event.getLikes());
         } else {
-            activeCombos.put(userId, new Combo(event, hostName, event.getLikes()));
-            //ChatPointsTTV.log.info(event.getUser().getName() + " Created new combo: " + event.getLikes());
+            activeCombos.put(key, new Combo(event, hostName, event.getLikes(), true));
         }
     }
 
-    public void onLikeComboFinish(Combo combo) {
+    /** Test likes: the combo is closed right away (no 5 seconds of waiting). Returns whether an event matched. */
+    public boolean onTestLike(TikTokLikeEvent event, String hostName) {
+        return onLikeComboFinish(new Combo(event, hostName, event.getLikes(), false));
+    }
+
+    /** Returns whether an event of the configuration matched. */
+    public boolean onLikeComboFinish(Combo combo) {
         for (Event reward : eventsFor(combo.getHostName(), TikTokEventType.LIKE)) {
             if (!reward.getTargetChannel().equals(CPTTV_EventHandler.EVERYONE) && !reward.getTargetChannel().equals(combo.getHostName())) continue;
             try {
                 if (combo.getCount() >= Integer.parseInt(reward.getEvent())) {
                     CPTTV_EventHandler.onEvent(Platforms.TIKTOK, TikTokEventType.LIKE, reward, combo.getUserName(), combo.getHostName(), Optional.empty(), Optional.of(combo.getCount()));
-                    return;
+                    return true;
                 }
 
             } catch (NumberFormatException e) {
                 ChatPointsTTV.log.warning("Invalid like combo amount: " + reward.getEvent());
-                return;
+                return false;
             }
         }
+        return false;
     }
 
-    public void onGift(TikTokGiftComboEvent event, String hostName) {
+    public boolean onGift(TikTokGiftComboEvent event, String hostName) {
         for (Event reward : eventsFor(hostName, TikTokEventType.GIFT)) {
             if (!reward.getTargetChannel().equals(CPTTV_EventHandler.EVERYONE) && !reward.getTargetChannel().equals(hostName)) continue;
 
             if (event.getGift().getName().equalsIgnoreCase(reward.getEvent()) || reward.getEvent().equalsIgnoreCase("any")) {
                 CPTTV_EventHandler.onEvent(Platforms.TIKTOK, TikTokEventType.GIFT, reward, event.getUser().getProfileName(), hostName, Optional.of(event.getGift().getName()), Optional.of(event.getCombo()));
-                return;
+                return true;
             }
         }
+        return false;
     }
 
-    public void onFollow(TikTokFollowEvent event, String hostName) {
+    public boolean onFollow(TikTokFollowEvent event, String hostName) {
         if (FollowerLog.isEnabled && event.getUser().getId() != -1) { // uID = -1 -> Test Event
             String hostId = ChatPointsTTV.getTikTok().getClients().get(hostName).getRoomInfo().getHost().getId().toString();
 
-            if (FollowerLog.wasFollowing(Platforms.TIKTOK, hostId, event.getUser().getId().toString())) return;
+            if (FollowerLog.wasFollowing(Platforms.TIKTOK, hostId, event.getUser().getId().toString())) return false;
             FollowerLog.addFollower(Platforms.TIKTOK, hostId, event.getUser().getId().toString());
         }
 
@@ -71,17 +80,19 @@ public class TikTokEvents {
             if (!reward.getTargetChannel().equals(CPTTV_EventHandler.EVERYONE) && !reward.getTargetChannel().equals(hostName)) continue;
 
             CPTTV_EventHandler.onEvent(Platforms.TIKTOK, TikTokEventType.FOLLOW, reward, event.getUser().getProfileName(), hostName, Optional.empty(), Optional.empty());
-            return;
+            return true;
         }
+        return false;
     }
 
-    public void onShare(TikTokShareEvent event, String hostName) {
+    public boolean onShare(TikTokShareEvent event, String hostName) {
         for (Event reward : eventsFor(hostName, TikTokEventType.SHARE)) {
             if (!reward.getTargetChannel().equals(CPTTV_EventHandler.EVERYONE) && !reward.getTargetChannel().equals(hostName)) continue;
 
             CPTTV_EventHandler.onEvent(Platforms.TIKTOK, TikTokEventType.SHARE, reward, event.getUser().getProfileName(), hostName, Optional.empty(), Optional.empty());
-            return;
+            return true;
         }
+        return false;
     }
 
     /** Events configured in the profile that the streamer of this channel is using. */

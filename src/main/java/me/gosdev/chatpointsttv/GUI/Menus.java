@@ -41,6 +41,7 @@ import me.gosdev.chatpointsttv.TikTok.TikTokEventType;
 import me.gosdev.chatpointsttv.Twitch.TwitchClient;
 import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import me.gosdev.chatpointsttv.Utils.StreamerUtils;
+import me.gosdev.chatpointsttv.Utils.TestEvents;
 import net.md_5.bungee.api.ChatColor;
 
 /**
@@ -904,39 +905,58 @@ public class Menus implements Listener {
         open(p, h);
     }
 
+    /** Direct access to the tests (/il test): the events of the only channel, or the list of channels if there are several. */
+    public static void openTest(Player p, String subject, Platforms filter) {
+        List<Target> targets = new ArrayList<>();
+        for (Target target : getTargets(subject)) {
+            if (filter == null || target.platform == filter) targets.add(target);
+        }
+
+        if (targets.isEmpty()) {
+            p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "There are no linked channels for " + subject + (filter != null ? " on " + filter.getName() : "")
+                + ". Link one with /il tiktok link <channel> " + subject + " or /il twitch link.");
+            return;
+        }
+
+        if (targets.size() == 1) {
+            openTestEvents(p, targets.get(0).platform, targets.get(0).channel, subject);
+        } else {
+            openTestStreamers(p, subject);
+        }
+    }
+
+    /** Whether the player has one of the plugin's menus open (the chat isn't visible then). */
+    public static boolean hasMenuOpen(Player p) {
+        return openMenus.containsKey(p.getUniqueId());
+    }
+
     /**
-     * Fires the event with the same commands used for manual tests (/il tiktok test, /il twitch test), using the player's name as the viewer.
-     * They run as the console, so streamers don't need any command permission.
+     * Fires an event of the configuration as if it were real, using the player's name as the viewer.
+     * It goes straight to TestEvents (not through a command), so the player is told why nothing ran if that's the case.
      */
     private static void sendTest(Player p, Platforms platform, EventType type, Event event, String channel, int amount) {
         String viewer = p.getName();
         String key = event.getEvent();
-        String cmd;
 
         if (platform == Platforms.TIKTOK) {
-            String base = "il tiktok test ";
             switch (type.toString()) {
-                case "FOLLOW": cmd = base + "follow " + viewer + " " + channel; break;
-                case "SHARE": cmd = base + "share " + viewer + " " + channel; break;
-                case "LIKE": cmd = base + "like " + viewer + " " + channel + " " + key; break;
-                case "GIFT": cmd = base + "gift " + viewer + " " + channel + " \"" + (key.equalsIgnoreCase("any") ? "Rose" : key) + "\" " + amount; break;
+                case "FOLLOW": TestEvents.tiktok(p, "follow", viewer, channel); break;
+                case "SHARE": TestEvents.tiktok(p, "share", viewer, channel); break;
+                case "LIKE": TestEvents.tiktok(p, "like", viewer, channel, key); break;
+                case "GIFT": TestEvents.tiktok(p, "gift", viewer, channel, key.equalsIgnoreCase("any") ? "Rose" : key, String.valueOf(amount)); break;
                 default: return;
             }
         } else {
-            String base = "il twitch test ";
             switch (type.toString()) {
-                case "FOLLOW": cmd = base + "follow " + viewer + " " + channel; break;
-                case "CHANNEL_POINTS": cmd = base + "channelpoints " + viewer + " " + channel + " \"" + key + "\""; break;
-                case "CHEER": cmd = base + "cheer " + viewer + " " + channel + " " + key; break;
-                case "SUB": cmd = base + "sub " + viewer + " " + channel + " " + key; break;
-                case "GIFT": cmd = base + "subgift " + viewer + " " + channel + " " + key; break;
-                case "RAID": cmd = base + "raid " + viewer + " " + channel + " " + key; break;
+                case "FOLLOW": TestEvents.twitch(p, "follow", viewer, channel); break;
+                case "CHANNEL_POINTS": TestEvents.twitch(p, "channelpoints", viewer, channel, key); break;
+                case "CHEER": TestEvents.twitch(p, "cheer", viewer, channel, key); break;
+                case "SUB": TestEvents.twitch(p, "sub", viewer, channel, key); break;
+                case "GIFT": TestEvents.twitch(p, "subgift", viewer, channel, key); break;
+                case "RAID": TestEvents.twitch(p, "raid", viewer, channel, key); break;
                 default: return;
             }
         }
-
-        p.sendMessage(ChatPointsTTV.msgPrefix + "Testing: " + ChatColor.GRAY + "/" + cmd);
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
     }
 
     // ------------------------------------------------------------------------------------------

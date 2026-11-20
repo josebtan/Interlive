@@ -30,7 +30,8 @@ public class CommandController implements TabExecutor {
         ChatColor.GRAY + "Usage: " + "/il <function>" + ChatColor.RESET + "\n" +
         ChatColor.LIGHT_PURPLE + "/il status: " + ChatColor.RESET + "Displays information about the plugin.\n" +
         ChatColor.LIGHT_PURPLE + "/il reload: " + ChatColor.RESET + "Restarts the plugin along with all modules and reloads configuration files.\n" +
-        ChatColor.LIGHT_PURPLE + "/il menu: " + ChatColor.RESET + "Opens the menu: the admin menu (profiles, events, reload, tests and every streamer's panel), or the streamer's own panel for streamers." +
+        ChatColor.LIGHT_PURPLE + "/il menu: " + ChatColor.RESET + "Opens the menu: the admin menu (profiles, events, reload, tests and every streamer's panel), or the streamer's own panel for streamers.\n" +
+        ChatColor.LIGHT_PURPLE + "/il test [tiktok|twitch]: " + ChatColor.RESET + "Opens the event tests of your own channel (streamers) so you can try your events without going live.\n" +
         ChatColor.LIGHT_PURPLE + "/il profile [name|reset|create|rename|delete] [streamer]: " + ChatColor.RESET + "Lists, assigns or creates event profiles (each streamer can use a different one).\n" +
         ChatColor.LIGHT_PURPLE + "/il twitch: " + ChatColor.RESET + "Manages the Twitch module. Use \"/il twitch help\" for its commands.\n" +
         ChatColor.LIGHT_PURPLE + "/il tiktok: " + ChatColor.RESET + "Manages the TikTok module. Use \"/il tiktok help\" for its commands.\n" +
@@ -47,9 +48,9 @@ public class CommandController implements TabExecutor {
             sender.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + " The plugin is currently reloading. Please wait a moment.");
             return true;
         } else if (!sender.hasPermission(ChatPointsTTV.permissions.MANAGE.permission_id)
-            && !(args.length > 0 && args[0].equals("menu") && sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id))) {
-            // Streamers can only use /cpttv menu
-            sender.sendMessage(ChatColor.RED + "You don't have permission to use this command." + (sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id) ? " Use /il menu." : ""));
+            && !(args.length > 0 && (args[0].equals("menu") || args[0].equals("test")) && sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id))) {
+            // Streamers can only use /il menu and /il test
+            sender.sendMessage(ChatColor.RED + "You don't have permission to use this command." + (sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id) ? " Use /il menu or /il test." : ""));
             return true;
         } else if (args.length == 0) {
             help(sender);
@@ -80,6 +81,10 @@ public class CommandController implements TabExecutor {
                         return true;
                     }
                     Menus.openMenu((Player) sender);
+                    return true;
+
+                case "test":
+                    test(sender, args);
                     return true;
 
                 case "profile":
@@ -328,13 +333,51 @@ public class CommandController implements TabExecutor {
         }
     }
 
+    /**
+     * /il test [tiktok|twitch]: direct access to the event tests. Streamers test their own channels; admins can also
+     * pass a player name to test the channels of that streamer.
+     */
+    private void test(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player)) {
+            sender.sendMessage(ChatColor.RED + "/il test can only be used in-game. From the console use /il tiktok test or /il twitch test.");
+            return;
+        }
+
+        Player player = (Player) sender;
+        boolean admin = player.hasPermission(ChatPointsTTV.permissions.MANAGE.permission_id);
+        String subject = player.getName();
+        Platforms filter = null;
+
+        for (int i = 1; i < args.length; i++) {
+            if (args[i].equalsIgnoreCase("tiktok")) filter = Platforms.TIKTOK;
+            else if (args[i].equalsIgnoreCase("twitch")) filter = Platforms.TWITCH;
+            else if (admin) subject = args[i];
+            else {
+                sender.sendMessage(ChatColor.RED + "Usage: /il test [tiktok|twitch]");
+                return;
+            }
+        }
+
+        Menus.openTest(player, subject, filter);
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         ArrayList<String> available = new ArrayList<>();
         ArrayList<String> result = new ArrayList<>();
 
         if (!sender.hasPermission(ChatPointsTTV.permissions.MANAGE.permission_id)) { // Streamers only have "menu"
-            if (args.length == 1 && sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id) && "menu".startsWith(args[0].toLowerCase())) result.add("menu");
+            if (sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id)) {
+                if (args.length == 1) {
+                    for (String option : new String[] {"menu", "test"}) {
+                        if (option.startsWith(args[0].toLowerCase())) result.add(option);
+                    }
+                } else if (args.length == 2 && args[0].equalsIgnoreCase("test")) {
+                    for (String option : new String[] {"tiktok", "twitch"}) {
+                        if (option.startsWith(args[1].toLowerCase())) result.add(option);
+                    }
+                }
+            }
             return result;
         }
 
@@ -355,7 +398,14 @@ public class CommandController implements TabExecutor {
             available.add("status");
             available.add("set");
             available.add("menu");
+            available.add("test");
             available.add("profile");
+        }
+
+        if (args[0].equalsIgnoreCase("test") && args.length >= 2) {
+            available.add("tiktok");
+            available.add("twitch");
+            for (Player online : Bukkit.getOnlinePlayers()) available.add(online.getName());
         }
 
         if (args[0].equalsIgnoreCase("profile")) {

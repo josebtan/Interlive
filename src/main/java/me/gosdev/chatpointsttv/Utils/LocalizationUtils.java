@@ -25,26 +25,38 @@ public class LocalizationUtils {
         return out;
     }
 
+    private static boolean endsWithUnescapedQuote(String s) {
+        return s.endsWith("\"") && !s.endsWith("\\\"");
+    }
+
+    /**
+     * Joins the arguments between quotes into one ("Heart Me" -> Heart Me). It works for one word too ("Rose"):
+     * the closing quote can be in the same argument where the quote opens. A quote that is never closed is left as it is.
+     */
     public static String[] parseQuotes(String[] in) {
-        ArrayList<String> args =  new ArrayList<>();
+        ArrayList<String> args = new ArrayList<>();
         for (int i = 0; i < in.length; i++) {
             String arg = in[i];
-            // Check if the argument starts with a quote and does not end with an escaped quote
-            if (arg.startsWith("\"") && !arg.endsWith("\\\"")) {
+            if (!arg.startsWith("\"")) {
+                args.add(arg.replace("\\\"", "\""));
+                continue;
+            }
+
             StringBuilder sb = new StringBuilder(arg.substring(1));
-            // Continue appending arguments until the closing quote is found
-            while (i + 1 < in.length && !(in[i + 1].endsWith("\"") && !in[i + 1].endsWith("\\\""))) {
-                sb.append(" ").append(in[++i]);
+            int last = i;
+            boolean closed = arg.length() > 1 && endsWithUnescapedQuote(arg); // "word"
+            while (!closed && last + 1 < in.length) {
+                last++;
+                sb.append(" ").append(in[last]);
+                closed = endsWithUnescapedQuote(in[last]);
             }
-            // Append the last part of the quoted argument
-            if (i + 1 < in.length) {
-                sb.append(" ").append(in[++i], 0, in[i].length() - 1);
-            }
-            // Add the complete quoted argument to the args list
-            args.add(sb.toString().replace("\\\"", "\""));
+
+            if (closed) {
+                sb.setLength(sb.length() - 1); // Closing quote
+                args.add(sb.toString().replace("\\\"", "\""));
+                i = last;
             } else {
-            // Add the argument to the args list, replacing escaped quotes
-            args.add(arg.replace("\\\"", "\""));
+                args.add(arg.replace("\\\"", "\"")); // Never closed: leave it alone
             }
         }
         return args.toArray(new String[0]);

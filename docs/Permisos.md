@@ -15,4 +15,4 @@ Los permisos de ChatPointsTTV (`chatpointsttv.manage` y `chatpointsttv.streamer`
 ```
 Con un plugin de permisos (LuckPerms, etc.) también puedes asignar `interlive.streamer` directamente.
 
-Un streamer **solo** puede usar `/il menu`; el resto de comandos requieren `interlive.manage`.
+Un streamer **solo** puede usar `/il menu` y `/il test`; el resto de comandos requieren `interlive.manage`.

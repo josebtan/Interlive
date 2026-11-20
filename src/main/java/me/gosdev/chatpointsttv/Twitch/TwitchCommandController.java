@@ -1,6 +1,7 @@
 package me.gosdev.chatpointsttv.Twitch;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -17,6 +18,7 @@ import com.github.twitch4j.eventsub.events.EventSubEvent;
 
 import me.gosdev.chatpointsttv.ChatPointsTTV;
 import me.gosdev.chatpointsttv.Utils.LocalizationUtils;
+import me.gosdev.chatpointsttv.Utils.TestEvents;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -285,182 +287,12 @@ public class TwitchCommandController implements TabExecutor {
     }
 
     private void test(CommandSender sender, String[] cmdInput) {
-        if (!ChatPointsTTV.getTwitch().isStarted() ) {
-            sender.sendMessage(ChatColor.RED + "You must start the Twitch Module first!");
+        String[] args = LocalizationUtils.parseQuotes(cmdInput); // Rewards with spaces go in quotes
+        if (args.length < 4) {
+            sender.sendMessage(ChatColor.RED + "Usage: /il twitch test <channelpoints|follow|cheer|sub|subgift|raid> <user> <channel> [reward | amount | plan]");
             return;
         }
-
-        if (!ChatPointsTTV.getTwitch().isAccountConnected()) {
-            sender.sendMessage(ChatColor.RED + "You must link a Twitch account in order to run test events!");
-            return;
-        }
-        
-        if (cmdInput.length < 2) {
-            sender.sendMessage(ChatColor.RED + "Usage: /il twitch test <type> ...");
-            return;
-        }
-
-        EventManager eventManager = ChatPointsTTV.getTwitch().getClient().getEventManager();
-        EventSubEvent event;
-
-        String[] args = LocalizationUtils.parseQuotes(cmdInput);
-
-        try {
-            switch (args[1].toLowerCase()) {
-                case "channelpoints":
-                    if (args.length < 5) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test channelpoints <redeemer> <channel> <reward> [userInput]");
-                        return;
-                    }
-    
-                    String pointsChatter = args[2];
-                    String pointsChannel = args[3];
-                    String pointsReward = args[4];
-                    String userInput;
-    
-                    if (args.length <= 5) {
-                        userInput = null;
-                    } else {
-                        for (int i = 6; i < args.length; i++) {
-                            args[5] = args[5] + " " + args[i];
-                        }
-                        userInput = args[5];
-                    }
-                    try {
-                        event = TwitchEventTest.ChannelPointsRedemptionEvent(pointsChannel, pointsChatter, pointsReward, userInput != null ? Optional.of(userInput) : Optional.empty());
-                    } catch (NullPointerException e) {
-                        sender.sendMessage(ChatColor.RED + e.getMessage());
-                        return;
-                    }
-                    break;
-                case "follow":
-                    if (args.length != 4) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test follow <user> <channel>");
-                        return;
-                    }
-    
-                    String followUser = args[2];
-                    String followChannel = args[3];
-    
-                    try {
-                        event = TwitchEventTest.FollowEvent(followChannel, followUser);
-                    } catch (NullPointerException e) {
-                        sender.sendMessage(ChatColor.RED + e.getMessage());
-                        return;
-                    }
-                    break;
-    
-                case "cheer":
-                    if (args.length != 5) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test cheer <user> <channel> <amount>");
-                        return;
-                    }
-    
-                    String cheerUser = args[2];
-                    String cheerChannel = args[3];
-                    int cheerAmount;
-    
-                    try {
-                        cheerAmount = Integer.parseInt(args[4]);
-                    } catch (NumberFormatException e) {
-                        sender.sendMessage(ChatColor.RED + "Invalid cheer amount: " + args[4]);
-                        return;
-                    }
-    
-                    try {
-                        event = TwitchEventTest.CheerEvent(cheerChannel, cheerUser, cheerAmount);
-                    } catch (NullPointerException e) {
-                        sender.sendMessage(ChatColor.RED + e.getMessage());
-                        return;
-                    }
-                    break;
-    
-                case "sub":
-                    if (args.length != 5) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test sub <user> <channel> <plan>");
-                        return;
-                    }
-    
-                    String subUser = args[2];
-                    String subChannel = args[3];
-                    SubscriptionPlan subTier;
-    
-                    try {
-                        subTier = SubscriptionPlan.valueOf(args[4].toUpperCase());
-                    } catch (IllegalArgumentException e) {
-                        sender.sendMessage(ChatColor.RED + "Invalid subscription tier: " + args[4]);
-                        return;
-                    }
-                    
-    
-                    try {
-                        event = TwitchEventTest.SubEvent(subChannel, subUser, subTier);
-                    } catch (NullPointerException e) {
-                        sender.sendMessage(ChatColor.RED + e.getMessage());
-                        return;
-                    }
-                    break;
-    
-                case "subgift":
-                    if (args.length != 5) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test subgift <user> <channel> <amount>");
-                        return;
-                    }
-    
-                    String giftChatter = args[2];
-                    String giftChannel = args[3];
-                    int giftAmount;
-    
-                    try {
-                        giftAmount = Integer.parseInt(args[4]);
-                    } catch (NumberFormatException e) {
-                        sender.sendMessage(ChatColor.RED + "Invalid gifted subs amount: " + args[4]);
-                        return;
-                    }
-                    
-                    try {
-                        event = TwitchEventTest.SubGiftEvent(giftChannel, giftChatter, giftAmount);
-                    } catch (NullPointerException e) {
-                        sender.sendMessage(ChatColor.RED + e.getMessage());
-                        return;
-                    }
-                    break;
-    
-                case "raid":
-                    if (args.length != 5) {
-                        sender.sendMessage(ChatColor.RED + "Usage: /il twitch test raid <raider> <channel> <viewer count>");
-                        return;
-                    }
-    
-                    String raidUser = args[2];
-                    String raidChannel = args[3];
-                    int raidViewers;
-    
-                    try {
-                        raidViewers = Integer.parseInt(args[4]);
-                    } catch (NumberFormatException e) {
-                        sender.sendMessage(ChatColor.RED + "Invalid viewer amount: " + args[4]);
-                        return;
-                    }
-                    
-                    try {
-                        event = TwitchEventTest.RaidReward(raidChannel, raidUser, raidViewers);
-                    } catch (NullPointerException e) {
-                        sender.sendMessage(ChatColor.RED + e.getMessage());
-                        return;
-                    }
-                    break;
-    
-                default:
-                    sender.sendMessage(ChatColor.RED + "Unknown test type: " + args[1]);
-                    return;
-            }
-            eventManager.publish(event);
-            sender.sendMessage(ChatColor.GREEN + "Test event sent!");
-
-        } catch (IllegalArgumentException e) {
-            sender.sendMessage(ChatColor.RED + e.getMessage());
-        }
+        TestEvents.twitch(sender, args[1], args[2], args[3], Arrays.copyOfRange(args, 4, args.length));
     }
 
     private void createReward(CommandSender sender, String username) {

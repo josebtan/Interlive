@@ -1,6 +1,7 @@
 package me.gosdev.chatpointsttv.TikTok;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,6 +16,7 @@ import io.github.jwdeveloper.tiktok.data.models.gifts.Gift;
 import io.github.jwdeveloper.tiktok.live.LiveClient;
 import me.gosdev.chatpointsttv.ChatPointsTTV;
 import me.gosdev.chatpointsttv.Utils.LocalizationUtils;
+import me.gosdev.chatpointsttv.Utils.TestEvents;
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -287,100 +289,12 @@ public class TikTokCommandController implements TabExecutor {
     }
 
     private void test(CommandSender sender, String[] cmdInput) {
-        LiveClient c = null;
-        io.github.jwdeveloper.tiktok.data.events.common.TikTokEvent event;
-        String chatter = cmdInput[2];
-        Boolean offlineTest = false;
-
-        if (!ChatPointsTTV.getTikTok().isStarted()) {
-            sender.sendMessage(ChatColor.RED + "You must start the TikTok Module first!");
+        String[] args = LocalizationUtils.parseQuotes(cmdInput); // Gifts with spaces go in quotes
+        if (args.length < 4) {
+            sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test <follow|like|gift|share> <viewer> <channel> [likes | gift amount]");
             return;
         }
-
-        if (!ChatPointsTTV.getTikTok().getClients().containsKey(cmdInput[3].toLowerCase())) {
-            offlineTest = true;
-        } else {
-            c = ChatPointsTTV.getTikTok().getClients().get(cmdInput[3].toLowerCase());
-        }
-
-        switch (cmdInput[1].toLowerCase()) {
-            case "follow":
-                if (cmdInput.length != 4) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
-                    return;
-                }
-
-                event = TikTokEventTest.FollowEvent(chatter);
-                if (offlineTest) {
-                    ChatPointsTTV.getTikTok().getEventHandler().onFollow((io.github.jwdeveloper.tiktok.data.events.social.TikTokFollowEvent) event, cmdInput[3].toLowerCase());
-                    return;
-                } 
-                break;
-
-            case "like":
-                if (cmdInput.length != 5) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
-                    return;
-                }
-
-                try {
-                    event = TikTokEventTest.LikeEvent(chatter, Integer.valueOf(cmdInput[4]));
-                    if (offlineTest) {
-                        ChatPointsTTV.getTikTok().getEventHandler().onLike((TikTokLikeEvent) event, cmdInput[3].toLowerCase());
-                        return;
-                    } 
-                } catch (NumberFormatException e) {
-                    sender.sendMessage(ChatColor.RED + "Invalid Like amount: " + cmdInput[4]);
-                    return;
-                }
-                break;
-
-            case "gift":
-                cmdInput = LocalizationUtils.parseQuotes(cmdInput);
-                if (cmdInput.length != 6) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
-                    return;
-                }
-
-                if (offlineTest) {
-                    ChatPointsTTV.getTikTok().getEventHandler().onGift(TikTokEventTest.GiftEvent(chatter, TikTokEventTest.generateUser(cmdInput[3].toLowerCase()), new Gift(0, cmdInput[4], 0, ""), Integer.valueOf(cmdInput[5])), cmdInput[3].toLowerCase());
-                    return;
-                } else {
-                    try {
-                        Gift item = c.getGiftManager().getByName(cmdInput[4]);
-                        if (item == Gift.UNDEFINED) {
-                            sender.sendMessage("Invalid Gift Item name: " + cmdInput[4]);
-                            return;
-                        } else {
-                            event = TikTokEventTest.GiftEvent(chatter, c.getRoomInfo().getHost(), item, Integer.valueOf(cmdInput[5]));
-                        }
-                    } catch (NumberFormatException e) {
-                        sender.sendMessage(ChatColor.RED + "Invalid Gift Combo amount: " + cmdInput[5]);
-                        return;
-                    }
-                }
-                
-                break;
-            
-            case "share":
-                if (cmdInput.length != 4) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
-                    return;
-                }
-
-                event = TikTokEventTest.ShareEvent(chatter);
-                if (offlineTest) {
-                    ChatPointsTTV.getTikTok().getEventHandler().onShare((TikTokShareEvent) event, cmdInput[3].toLowerCase());
-                    return;
-                } 
-                break;
-
-            default:
-                return;
-        }
-
-        c.publishEvent(event);
-        sender.sendMessage(ChatColor.GREEN + "Test event sent!");
+        TestEvents.tiktok(sender, args[1], args[2], args[3], Arrays.copyOfRange(args, 4, args.length));
     }
 
     @Override

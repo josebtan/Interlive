@@ -44,6 +44,7 @@ import me.gosdev.chatpointsttv.Utils.LocalizationUtils;
 import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import me.gosdev.chatpointsttv.Utils.RandomTag;
 import me.gosdev.chatpointsttv.Utils.StreamerUtils;
+import me.gosdev.chatpointsttv.Utils.TestEvents;
 
 public class CPTTV_EventHandler {
     public static final String EVERYONE = "*";
@@ -66,7 +67,7 @@ public class CPTTV_EventHandler {
         new Thread (()-> {
             String errorStr = "There was an error running a " + type + " action: ";
             if (ChatPointsTTV.logEvents) Bukkit.getConsoleSender().sendMessage(getEventMessage(platform, type, chatter, channel, event, amount));
-            if (platform.equals(Platforms.TWITCH) && ChatPointsTTV.getTwitch().ignoreOfflineStreamers) {
+            if (platform.equals(Platforms.TWITCH) && ChatPointsTTV.getTwitch().ignoreOfflineStreamers && !TestEvents.isTest(platform, channel)) { // Test events run even if the channel isn't live
                 for (Channel ch : ChatPointsTTV.getTwitch().getListenedChannels().values()) {
                     if (ch.getChannelUsername().equals(channel) && !ch.isLive()) return; // Return if channel matches and it's offline.
                 }
