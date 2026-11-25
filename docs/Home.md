@@ -23,7 +23,7 @@ Interlive conecta **Twitch** y **TikTok LIVE** con un servidor de Minecraft (Spi
 2. Da permiso de administrador (`interlive.manage`, por defecto solo operadores).
 3. Cada streamer vincula su canal: `/il twitch link` o `/il tiktok link <canal> [jugador]`.
 4. Dale a cada streamer `interlive.streamer` con `/il set <jugador> streamer true`.
-5. Edita `tiktok.yml` / `twitch.yml` y recarga con `/il reload`.
+5. Edita `profiles/default/tiktok.yml` / `twitch.yml` y recarga con `/il reload`.
 6. Prueba sin estar en directo: `/il tiktok test follow <espectador> <canal>`.
 
 Abre `/il menu` para gestionarlo todo desde el juego.

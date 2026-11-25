@@ -2,6 +2,7 @@ package me.gosdev.chatpointsttv.Utils;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -179,9 +180,41 @@ public class ProfileManager {
         return platform == Platforms.TIKTOK ? "tiktok.yml" : "twitch.yml";
     }
 
+    /** plugins/Interlive/profiles/&lt;profile&gt;/&lt;file&gt;. The default profile is one more profile: profiles/default/ */
     public static File getFile(String profile, String fileName) {
-        if (profile.equalsIgnoreCase(DEFAULT)) return new File(dataFolder(), fileName);
         return new File(new File(new File(dataFolder(), FOLDER), profile), fileName);
+    }
+
+    /** Copies a default file (the template inside the jar) to a place of the default profile. */
+    private static void saveDefaultFile(String fileName, File target) {
+        try (InputStream template = ChatPointsTTV.getPlugin().getResource(fileName)) {
+            if (template == null) return;
+            target.getParentFile().mkdirs();
+            Files.copy(template, target.toPath());
+        } catch (IOException e) {
+            ChatPointsTTV.log.warning("Interlive: Couldn't create " + target.getPath() + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * The default profile used to be tiktok.yml and twitch.yml in the plugin folder. Now it lives in profiles/default/ like the
+     * others, so those files are moved there (once).
+     */
+    public static void migrateLegacyDefault() {
+        File profileFolder = new File(new File(dataFolder(), FOLDER), DEFAULT);
+        for (String fileName : FILES) {
+            File legacy = new File(dataFolder(), fileName);
+            File target = new File(profileFolder, fileName);
+            if (!legacy.exists() || target.exists()) continue;
+
+            try {
+                profileFolder.mkdirs();
+                Files.move(legacy.toPath(), target.toPath());
+                ChatPointsTTV.log.info("Interlive: " + fileName + " was moved to plugins/Interlive/profiles/default/" + fileName + " (the default profile lives with the others now).");
+            } catch (IOException e) {
+                ChatPointsTTV.log.warning("Interlive: Couldn't move " + fileName + " to the default profile: " + e.getMessage());
+            }
+        }
     }
 
     /** Configuration of a platform for a given profile. */
@@ -190,9 +223,7 @@ public class ProfileManager {
             String fileName = fileName(platform);
             File file = getFile(profile, fileName);
 
-            if (profile.equalsIgnoreCase(DEFAULT) && !file.exists()) {
-                ChatPointsTTV.getPlugin().saveResource(fileName, false);
-            }
+            if (profile.equalsIgnoreCase(DEFAULT) && !file.exists()) saveDefaultFile(fileName, file);
             if (!file.exists()) {
                 ChatPointsTTV.log.warning("Interlive: Profile \"" + profile + "\" has no " + fileName + ". No events will be handled for that platform while it is in use.");
                 return new YamlConfiguration();
@@ -222,8 +253,8 @@ public class ProfileManager {
 
         for (String fileName : FILES) {
             File source = getFile(DEFAULT, fileName);
-            if (!source.exists()) ChatPointsTTV.getPlugin().saveResource(fileName, false);
-            Files.copy(source.toPath(), new File(dir, fileName).toPath());
+            if (!source.exists()) saveDefaultFile(fileName, source);
+            if (source.exists()) Files.copy(source.toPath(), new File(dir, fileName).toPath());
         }
     }
 

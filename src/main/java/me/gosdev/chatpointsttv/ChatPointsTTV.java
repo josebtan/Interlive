@@ -191,6 +191,7 @@ public class ChatPointsTTV extends JavaPlugin {
     public void onEnable() {
         plugin = this;
         migrateOldFolder();
+        ProfileManager.migrateLegacyDefault(); // tiktok.yml and twitch.yml now live in profiles/default/
         accounts = new AccountsManager();
         PluginManager pm = Bukkit.getServer().getPluginManager();
         ProfileManager.loadState();

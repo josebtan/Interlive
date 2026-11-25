@@ -286,100 +286,75 @@ public class TikTokCommandController implements TabExecutor {
         sender.spigot().sendMessage(msg);
     }
 
-    private void test(CommandSender sender, String[] cmdInput) {
-        LiveClient c = null;
-        io.github.jwdeveloper.tiktok.data.events.common.TikTokEvent event;
-        String chatter = cmdInput[2];
-        Boolean offlineTest = false;
-
+    /**
+     * Fires a test event: test {follow|like|gift|share} {chatter} {host} [...]. Any gift name works (the list of gifts of the
+     * TikTok library is old and doesn't have the newest ones). The event goes straight to the handler of the plugin.
+     * Usable from the menus, so the feedback goes to the given sender.
+     */
+    public static void test(CommandSender sender, String[] input) {
         if (!ChatPointsTTV.getTikTok().isStarted()) {
             sender.sendMessage(ChatColor.RED + "You must start the TikTok Module first!");
             return;
         }
 
-        if (!ChatPointsTTV.getTikTok().getClients().containsKey(cmdInput[3].toLowerCase())) {
-            offlineTest = true;
-        } else {
-            c = ChatPointsTTV.getTikTok().getClients().get(cmdInput[3].toLowerCase());
+        String[] args = LocalizationUtils.parseQuotes(input); // "Gift names" between quotes
+        if (args.length < 4) {
+            sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test <follow|like|gift|share> <chatter> <host> ...");
+            return;
         }
 
-        switch (cmdInput[1].toLowerCase()) {
+        String chatter = args[2];
+        String host = args[3].toLowerCase();
+        TikTokEvents handler = ChatPointsTTV.getTikTok().getEventHandler();
+
+        switch (args[1].toLowerCase()) {
             case "follow":
-                if (cmdInput.length != 4) {
+                if (args.length != 4) {
                     sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
                     return;
                 }
-
-                event = TikTokEventTest.FollowEvent(chatter);
-                if (offlineTest) {
-                    ChatPointsTTV.getTikTok().getEventHandler().onFollow((io.github.jwdeveloper.tiktok.data.events.social.TikTokFollowEvent) event, cmdInput[3].toLowerCase());
-                    return;
-                } 
+                handler.onFollow(TikTokEventTest.FollowEvent(chatter), host);
                 break;
 
             case "like":
-                if (cmdInput.length != 5) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
+                if (args.length != 5) {
+                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test like <chatter> <host> <amount>");
                     return;
                 }
-
                 try {
-                    event = TikTokEventTest.LikeEvent(chatter, Integer.valueOf(cmdInput[4]));
-                    if (offlineTest) {
-                        ChatPointsTTV.getTikTok().getEventHandler().onLike((TikTokLikeEvent) event, cmdInput[3].toLowerCase());
-                        return;
-                    } 
+                    handler.onLike(TikTokEventTest.LikeEvent(chatter, Integer.valueOf(args[4])), host);
                 } catch (NumberFormatException e) {
-                    sender.sendMessage(ChatColor.RED + "Invalid Like amount: " + cmdInput[4]);
+                    sender.sendMessage(ChatColor.RED + "Invalid Like amount: " + args[4]);
                     return;
                 }
                 break;
 
             case "gift":
-                cmdInput = LocalizationUtils.parseQuotes(cmdInput);
-                if (cmdInput.length != 6) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
+                if (args.length != 6) {
+                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test gift <chatter> <host> <gift> <amount>");
                     return;
                 }
-
-                if (offlineTest) {
-                    ChatPointsTTV.getTikTok().getEventHandler().onGift(TikTokEventTest.GiftEvent(chatter, TikTokEventTest.generateUser(cmdInput[3].toLowerCase()), new Gift(0, cmdInput[4], 0, ""), Integer.valueOf(cmdInput[5])), cmdInput[3].toLowerCase());
+                try {
+                    handler.onGift(TikTokEventTest.GiftEvent(chatter, TikTokEventTest.generateUser(host), new Gift(0, args[4], 0, ""), Integer.valueOf(args[5])), host);
+                } catch (NumberFormatException e) {
+                    sender.sendMessage(ChatColor.RED + "Invalid Gift Combo amount: " + args[5]);
                     return;
-                } else {
-                    try {
-                        Gift item = c.getGiftManager().getByName(cmdInput[4]);
-                        if (item == Gift.UNDEFINED) {
-                            sender.sendMessage("Invalid Gift Item name: " + cmdInput[4]);
-                            return;
-                        } else {
-                            event = TikTokEventTest.GiftEvent(chatter, c.getRoomInfo().getHost(), item, Integer.valueOf(cmdInput[5]));
-                        }
-                    } catch (NumberFormatException e) {
-                        sender.sendMessage(ChatColor.RED + "Invalid Gift Combo amount: " + cmdInput[5]);
-                        return;
-                    }
                 }
-                
                 break;
-            
+
             case "share":
-                if (cmdInput.length != 4) {
-                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test follow <chatter> <host>");
+                if (args.length != 4) {
+                    sender.sendMessage(ChatColor.RED + "Usage: /il tiktok test share <chatter> <host>");
                     return;
                 }
-
-                event = TikTokEventTest.ShareEvent(chatter);
-                if (offlineTest) {
-                    ChatPointsTTV.getTikTok().getEventHandler().onShare((TikTokShareEvent) event, cmdInput[3].toLowerCase());
-                    return;
-                } 
+                handler.onShare(TikTokEventTest.ShareEvent(chatter), host);
                 break;
 
             default:
+                sender.sendMessage(ChatColor.RED + "Unknown test type: " + args[1]);
                 return;
         }
 
-        c.publishEvent(event);
         sender.sendMessage(ChatColor.GREEN + "Test event sent!");
     }
 

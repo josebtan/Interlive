@@ -16,3 +16,7 @@
 - Un único comando `/il`.
 - Correcciones: `SOUND` ignoraba su jugador; `SPAWN` con jugador generaba mobs alrededor de todos; `TNT` fallaba sin tiempo de mecha.
 - Sin comprobador de actualizaciones ni estadísticas de uso.
+
+## Si ya usabas Interlive: el perfil `default` ahora vive en `profiles/default/`
+
+Antes el perfil por defecto eran `tiktok.yml` y `twitch.yml` en la carpeta del plugin. Ahora está junto a los demás perfiles, en `plugins/Interlive/profiles/default/`. Al arrancar, Interlive **mueve esos archivos solo**; no tienes que hacer nada. Si editas a mano, usa la ruta nueva.

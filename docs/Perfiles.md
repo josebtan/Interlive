@@ -1,6 +1,6 @@
 # Perfiles
 
-Un **perfil** es un conjunto completo de archivos de eventos (`tiktok.yml` y `twitch.yml`). Tus archivos actuales son el perfil `default`; los demás viven en `plugins/Interlive/profiles/<nombre>/`.
+Un **perfil** es un conjunto completo de archivos de eventos (`tiktok.yml` y `twitch.yml`). Todos los perfiles, incluido `default`, viven en `plugins/Interlive/profiles/<nombre>/`.
 
 La lista de perfiles es común, pero **cada streamer puede tener uno activo distinto** (supervivencia, minijuego A, minijuego B…). Quien no elige usa el perfil por defecto.
 

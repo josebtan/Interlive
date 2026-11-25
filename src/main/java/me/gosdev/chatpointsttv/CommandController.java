@@ -31,6 +31,7 @@ public class CommandController implements TabExecutor {
         ChatColor.LIGHT_PURPLE + "/il status: " + ChatColor.RESET + "Displays information about the plugin.\n" +
         ChatColor.LIGHT_PURPLE + "/il reload: " + ChatColor.RESET + "Restarts the plugin along with all modules and reloads configuration files.\n" +
         ChatColor.LIGHT_PURPLE + "/il menu: " + ChatColor.RESET + "Opens the menu: the admin menu (profiles, events, reload, tests and every streamer's panel), or the streamer's own panel for streamers." +
+        ChatColor.LIGHT_PURPLE + "/il test [streamer]: " + ChatColor.RESET + "Opens the menu to test events directly. Streamers test their own; admins can choose a streamer.\n" +
         ChatColor.LIGHT_PURPLE + "/il profile [name|reset|create|rename|delete] [streamer]: " + ChatColor.RESET + "Lists, assigns or creates event profiles (each streamer can use a different one).\n" +
         ChatColor.LIGHT_PURPLE + "/il twitch: " + ChatColor.RESET + "Manages the Twitch module. Use \"/il twitch help\" for its commands.\n" +
         ChatColor.LIGHT_PURPLE + "/il tiktok: " + ChatColor.RESET + "Manages the TikTok module. Use \"/il tiktok help\" for its commands.\n" +
@@ -47,9 +48,9 @@ public class CommandController implements TabExecutor {
             sender.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + " The plugin is currently reloading. Please wait a moment.");
             return true;
         } else if (!sender.hasPermission(ChatPointsTTV.permissions.MANAGE.permission_id)
-            && !(args.length > 0 && args[0].equals("menu") && sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id))) {
-            // Streamers can only use /cpttv menu
-            sender.sendMessage(ChatColor.RED + "You don't have permission to use this command." + (sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id) ? " Use /il menu." : ""));
+            && !(args.length > 0 && (args[0].equals("menu") || args[0].equals("test")) && sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id))) {
+            // Streamers can only use /il menu and /il test
+            sender.sendMessage(ChatColor.RED + "You don't have permission to use this command." + (sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id) ? " Use /il menu or /il test." : ""));
             return true;
         } else if (args.length == 0) {
             help(sender);
@@ -80,6 +81,14 @@ public class CommandController implements TabExecutor {
                         return true;
                     }
                     Menus.openMenu((Player) sender);
+                    return true;
+
+                case "test":
+                    if (!(sender instanceof Player)) {
+                        sender.sendMessage(ChatColor.RED + "The test menu can only be opened in-game.");
+                        return true;
+                    }
+                    Menus.openTest((Player) sender, args.length > 1 ? args[1] : null);
                     return true;
 
                 case "profile":
@@ -334,7 +343,11 @@ public class CommandController implements TabExecutor {
         ArrayList<String> result = new ArrayList<>();
 
         if (!sender.hasPermission(ChatPointsTTV.permissions.MANAGE.permission_id)) { // Streamers only have "menu"
-            if (args.length == 1 && sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id) && "menu".startsWith(args[0].toLowerCase())) result.add("menu");
+            if (args.length == 1 && sender.hasPermission(ChatPointsTTV.permissions.STREAMER.permission_id)) {
+                for (String option : new String[] {"menu", "test"}) {
+                    if (option.startsWith(args[0].toLowerCase())) result.add(option);
+                }
+            }
             return result;
         }
 
@@ -355,7 +368,14 @@ public class CommandController implements TabExecutor {
             available.add("status");
             available.add("set");
             available.add("menu");
+            available.add("test");
             available.add("profile");
+        }
+
+        if (args[0].equalsIgnoreCase("test") && args.length == 2) {
+            for (List<ProfileManager.LinkedChannel> channels : ProfileManager.getStreamers().values()) {
+                available.add(channels.get(0).player);
+            }
         }
 
         if (args[0].equalsIgnoreCase("profile")) {

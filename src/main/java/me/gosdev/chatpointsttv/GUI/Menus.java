@@ -37,8 +37,10 @@ import me.gosdev.chatpointsttv.Modes.Mode;
 import me.gosdev.chatpointsttv.Modes.ModeManager;
 import me.gosdev.chatpointsttv.Platforms;
 import me.gosdev.chatpointsttv.TikTok.TikTokClient;
+import me.gosdev.chatpointsttv.TikTok.TikTokCommandController;
 import me.gosdev.chatpointsttv.TikTok.TikTokEventType;
 import me.gosdev.chatpointsttv.Twitch.TwitchClient;
+import me.gosdev.chatpointsttv.Twitch.TwitchCommandController;
 import me.gosdev.chatpointsttv.Utils.ProfileManager;
 import me.gosdev.chatpointsttv.Utils.StreamerUtils;
 import net.md_5.bungee.api.ChatColor;
@@ -596,7 +598,7 @@ public class Menus implements Listener {
             ChatColor.GRAY + "in use as if they were real.",
             "",
             ChatColor.YELLOW + "Click to open"),
-            t -> openTestStreamers(p, subject));
+            t -> openTestEvents(p, subject));
 
         set(h, 22, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openStreamerPanel(p, subject));
         open(p, h);
@@ -810,133 +812,155 @@ public class Menus implements Listener {
     //  Event tests
     // ------------------------------------------------------------------------------------------
 
-    /** Choose the channel to test. Only the channels of the given streamer are listed. */
-    public static void openTestStreamers(Player p, String subject) {
-        MenuHolder h = create(MenuType.TEST_STREAMERS, 27, "Test: " + subject, subject);
-        List<Target> targets = getTargets(subject);
+    /** Opens the test menu of a player for themselves (streamers) or of another streamer (admins). Used by /il test. */
+    public static void openTest(Player p, String streamerName) {
+        String subject = null;
 
-        if (targets.isEmpty()) {
-            set(h, 13, item(Material.BARRIER, ChatColor.RED + "No linked channels",
-                ChatColor.GRAY + "Link one with " + ChatColor.WHITE + "/il tiktok link <channel> [player]",
-                ChatColor.GRAY + "or " + ChatColor.WHITE + "/il twitch link"), null);
-        }
-
-        for (int i = 0; i < targets.size() && i < 18; i++) {
-            Target target = targets.get(i);
-            Player streamerPlayer = StreamerUtils.getPlayer(target.platform, target.channel);
-            boolean online = streamerPlayer != null;
-            List<String> lore = new ArrayList<>();
-            lore.add(ChatColor.GRAY + "Streamer: " + playerLabel(target));
-            lore.add(ChatColor.GRAY + "Configuration: " + ChatColor.WHITE + ProfileManager.getProfileFor(target.platform, target.channel));
-            if (!online) lore.add(ChatColor.RED + "Events are ignored while they're offline.");
-            else if (!ProfileManager.areEventsEnabledFor(target.player)) lore.add(ChatColor.RED + "Their events are switched off.");
-            else if (!StreamerUtils.isWorldEnabled(target.player, streamerPlayer.getWorld())) lore.add(ChatColor.RED + "Events are ignored in their world (" + streamerPlayer.getWorld().getName() + ").");
-            lore.add("");
-            lore.add(ChatColor.YELLOW + "Click to choose an event");
-
-            set(h, i, item(Material.PLAYER_HEAD, ChatColor.AQUA + target.platform.getName() + ": " + target.channel, lore.toArray(new String[0])),
-                t -> openTestEvents(p, target.platform, target.channel, subject));
-        }
-
-        set(h, 22, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openStreamerEvents(p, subject));
-        open(p, h);
-    }
-
-    public static void openTestEvents(Player p, Platforms platform, String channel, String subject) {
-        boolean running;
-        if (platform == Platforms.TIKTOK) {
-            TikTokClient tiktok = ChatPointsTTV.getTikTok();
-            running = tiktok != null && tiktok.isStarted();
+        if (streamerName != null) {
+            subject = ProfileManager.resolveStreamer(streamerName); // A player name or one of their channels
+            if (subject == null) {
+                p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "Streamer \"" + streamerName + "\" not found.");
+                return;
+            }
         } else {
-            TwitchClient twitch = ChatPointsTTV.getTwitch();
-            running = twitch != null && twitch.isStarted();
+            for (List<ProfileManager.LinkedChannel> channels : ProfileManager.getStreamers().values()) {
+                if (channels.get(0).player.equalsIgnoreCase(p.getName())) subject = channels.get(0).player;
+            }
+            if (subject == null) {
+                p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "You aren't linked as a streamer. Use /il test <streamer>, or ask an admin to link your channel to you.");
+                return;
+            }
         }
 
-        if (!running) {
-            p.sendMessage(ChatPointsTTV.msgPrefix + ChatColor.RED + "The " + platform.getName() + " module isn't running.");
-            openTestStreamers(p, subject);
+        if (!isAdmin(p) && !subject.equalsIgnoreCase(p.getName())) {
+            p.sendMessage(ChatColor.RED + "You can only test your own events.");
             return;
         }
+        openTestEvents(p, subject);
+    }
 
-        FileConfiguration config = ProfileManager.getConfigFor(platform, channel); // The events of the configuration this streamer is using
-        MenuHolder h = create(MenuType.TEST_EVENTS, 54, "Test: " + channel, subject);
+    private static boolean isModuleRunning(Platforms platform) {
+        if (platform == Platforms.TIKTOK) {
+            TikTokClient tiktok = ChatPointsTTV.getTikTok();
+            return tiktok != null && tiktok.isStarted();
+        }
+        TwitchClient twitch = ChatPointsTTV.getTwitch();
+        return twitch != null && twitch.isStarted();
+    }
+
+    /** The events of the configuration a streamer uses (of all their channels), ready to fire. */
+    public static void openTestEvents(Player p, String subject) {
+        MenuHolder h = create(MenuType.TEST_EVENTS, 54, "Test: " + subject, subject);
+        List<Target> targets = getTargets(subject);
+        boolean severalChannels = targets.size() > 1;
+        boolean anyRunning = false;
         int slot = 0;
 
-        for (EventType type : platform.getEventTypes()) {
-            List<Event> events = CPTTV_EventHandler.getActions(config, type);
-            if (events == null) continue;
+        for (Target target : targets) {
+            if (!isModuleRunning(target.platform)) continue;
+            anyRunning = true;
 
-            for (Event event : events) {
-                if (!event.getTargetChannel().equals(CPTTV_EventHandler.EVERYONE) && !event.getTargetChannel().equalsIgnoreCase(channel)) continue;
-                if (slot >= 45) break;
+            FileConfiguration config = ProfileManager.getConfigFor(target.platform, target.channel); // The events of the configuration this streamer uses
+            for (EventType type : target.platform.getEventTypes()) {
+                List<Event> events = CPTTV_EventHandler.getActions(config, type);
+                if (events == null) continue;
 
-                boolean tiktokGift = platform == Platforms.TIKTOK && type == TikTokEventType.GIFT;
-                List<String> lore = new ArrayList<>();
-                lore.add(ChatColor.GRAY + "Actions: " + ChatColor.WHITE + event.getCommands().size());
-                lore.add("");
-                if (tiktokGift) {
-                    lore.add(ChatColor.YELLOW + "Left click: x1");
-                    lore.add(ChatColor.YELLOW + "Right click: x5");
-                    lore.add(ChatColor.YELLOW + "Shift + click: x10");
-                } else {
-                    lore.add(ChatColor.YELLOW + "Click to test");
+                for (Event event : events) {
+                    if (!event.getTargetChannel().equals(CPTTV_EventHandler.EVERYONE) && !event.getTargetChannel().equalsIgnoreCase(target.channel)) continue;
+                    if (slot >= 45) break;
+
+                    boolean tiktokGift = target.platform == Platforms.TIKTOK && type == TikTokEventType.GIFT;
+                    List<String> lore = new ArrayList<>();
+                    lore.add(ChatColor.GRAY + "Channel: " + ChatColor.WHITE + target.platform.getName() + " " + target.channel);
+                    lore.add(ChatColor.GRAY + "Actions: " + ChatColor.WHITE + event.getCommands().size());
+                    lore.add("");
+                    if (tiktokGift) {
+                        lore.add(ChatColor.YELLOW + "Left click: x1");
+                        lore.add(ChatColor.YELLOW + "Right click: x5");
+                        lore.add(ChatColor.YELLOW + "Shift + click: x10");
+                    } else {
+                        lore.add(ChatColor.YELLOW + "Click to test");
+                    }
+                    if (target.platform == Platforms.TIKTOK && type == TikTokEventType.LIKE) {
+                        lore.add(ChatColor.GRAY + "(likes fire when the combo ends)");
+                    }
+
+                    String name = ChatColor.GOLD + (severalChannels ? target.platform.getName() + ": " : "") + prettyType(type) + (event.getEvent() != null ? ChatColor.WHITE + ": " + event.getEvent() : "");
+                    set(h, slot, item(iconFor(type), name, lore.toArray(new String[0])), t -> {
+                        int amount = 1;
+                        if (tiktokGift) amount = t.isShiftClick() ? 10 : (t.isRightClick() ? 5 : 1);
+                        sendTest(p, target.platform, type, event, target.channel, amount);
+                    });
+                    slot++;
                 }
-                if (platform == Platforms.TIKTOK && type == TikTokEventType.LIKE) {
-                    lore.add(ChatColor.GRAY + "(likes fire when the combo ends)");
-                }
-
-                String name = ChatColor.GOLD + prettyType(type) + (event.getEvent() != null ? ChatColor.WHITE + ": " + event.getEvent() : "");
-                set(h, slot, item(iconFor(type), name, lore.toArray(new String[0])), t -> {
-                    int amount = 1;
-                    if (tiktokGift) amount = t.isShiftClick() ? 10 : (t.isRightClick() ? 5 : 1);
-                    sendTest(p, platform, type, event, channel, amount);
-                });
-                slot++;
             }
         }
 
         if (slot == 0) {
-            set(h, 22, item(Material.BARRIER, ChatColor.RED + "No events for this streamer",
-                ChatColor.GRAY + "Configuration: " + ChatColor.WHITE + ProfileManager.getProfileFor(platform, channel)), null);
+            set(h, 22, item(Material.BARRIER, ChatColor.RED + (anyRunning ? "No events to test" : "The modules aren't running"),
+                ChatColor.GRAY + "Configuration: " + ChatColor.WHITE + ProfileManager.getProfileOfPlayer(subject)), null);
         }
 
-        set(h, 49, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openTestStreamers(p, subject));
+        // Why the events may be ignored right now
+        List<String> warnings = new ArrayList<>();
+        Player streamer = Bukkit.getPlayerExact(subject);
+        if (streamer == null) warnings.add(ChatColor.RED + subject + " isn't online.");
+        else if (!StreamerUtils.isWorldEnabled(subject, streamer.getWorld())) warnings.add(ChatColor.RED + "Events are ignored in the world " + streamer.getWorld().getName() + ".");
+        if (!ProfileManager.areEventsEnabledFor(subject)) warnings.add(ChatColor.RED + "The events of " + subject + " are switched off.");
+        if (!ProfileManager.eventsEnabled) warnings.add(ChatColor.RED + "Events are switched off for everyone.");
+        if (!warnings.isEmpty()) {
+            warnings.add(0, ChatColor.GRAY + "The test events would be ignored:");
+            set(h, 47, item(Material.PAPER, ChatColor.RED + "Heads up", warnings.toArray(new String[0])), null);
+        }
+
+        set(h, 49, item(Material.ARROW, ChatColor.YELLOW + "Back"), t -> openStreamerEvents(p, subject));
         open(p, h);
     }
 
-    /**
-     * Fires the event with the same commands used for manual tests (/il tiktok test, /il twitch test), using the player's name as the viewer.
-     * They run as the console, so streamers don't need any command permission.
-     */
+    private static String numberOr(String key, int fallback) {
+        try {
+            return String.valueOf(Integer.parseInt(key.trim()));
+        } catch (RuntimeException e) {
+            return String.valueOf(fallback); // "any" or no number: a sample value
+        }
+    }
+
+    /** The subscription plan of a Twitch event key (TIER1, TIER_2, PRIME...). */
+    private static String planOf(String key) {
+        String clean = key == null ? "" : key.toUpperCase().replace("_", "").replace("-", "").replace(" ", "");
+        if (clean.contains("PRIME")) return "TWITCH_PRIME";
+        if (clean.contains("3")) return "TIER3";
+        if (clean.contains("2")) return "TIER2";
+        return "TIER1";
+    }
+
+    /** Fires the event with the test commands (/il tiktok test, /il twitch test), using the player's name as the viewer. The feedback goes to the player. */
     private static void sendTest(Player p, Platforms platform, EventType type, Event event, String channel, int amount) {
         String viewer = p.getName();
         String key = event.getEvent();
-        String cmd;
+        String[] args;
 
         if (platform == Platforms.TIKTOK) {
-            String base = "il tiktok test ";
             switch (type.toString()) {
-                case "FOLLOW": cmd = base + "follow " + viewer + " " + channel; break;
-                case "SHARE": cmd = base + "share " + viewer + " " + channel; break;
-                case "LIKE": cmd = base + "like " + viewer + " " + channel + " " + key; break;
-                case "GIFT": cmd = base + "gift " + viewer + " " + channel + " \"" + (key.equalsIgnoreCase("any") ? "Rose" : key) + "\" " + amount; break;
+                case "FOLLOW": args = new String[] {"test", "follow", viewer, channel}; break;
+                case "SHARE": args = new String[] {"test", "share", viewer, channel}; break;
+                case "LIKE": args = new String[] {"test", "like", viewer, channel, numberOr(key, 15)}; break;
+                case "GIFT": args = new String[] {"test", "gift", viewer, channel, key == null || key.equalsIgnoreCase("any") ? "Rose" : key, String.valueOf(amount)}; break;
                 default: return;
             }
+            TikTokCommandController.test(p, args);
         } else {
-            String base = "il twitch test ";
             switch (type.toString()) {
-                case "FOLLOW": cmd = base + "follow " + viewer + " " + channel; break;
-                case "CHANNEL_POINTS": cmd = base + "channelpoints " + viewer + " " + channel + " \"" + key + "\""; break;
-                case "CHEER": cmd = base + "cheer " + viewer + " " + channel + " " + key; break;
-                case "SUB": cmd = base + "sub " + viewer + " " + channel + " " + key; break;
-                case "GIFT": cmd = base + "subgift " + viewer + " " + channel + " " + key; break;
-                case "RAID": cmd = base + "raid " + viewer + " " + channel + " " + key; break;
+                case "FOLLOW": args = new String[] {"test", "follow", viewer, channel}; break;
+                case "CHANNEL_POINTS": args = new String[] {"test", "channelpoints", viewer, channel, key}; break;
+                case "CHEER": args = new String[] {"test", "cheer", viewer, channel, numberOr(key, 100)}; break;
+                case "SUB": args = new String[] {"test", "sub", viewer, channel, planOf(key)}; break;
+                case "GIFT": args = new String[] {"test", "subgift", viewer, channel, numberOr(key, 5)}; break;
+                case "RAID": args = new String[] {"test", "raid", viewer, channel, numberOr(key, 10)}; break;
                 default: return;
             }
+            TwitchCommandController.test(p, args);
         }
-
-        p.sendMessage(ChatPointsTTV.msgPrefix + "Testing: " + ChatColor.GRAY + "/" + cmd);
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
     }
 
     // ------------------------------------------------------------------------------------------

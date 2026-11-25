@@ -20,7 +20,7 @@ Controla solo la cuenta del streamer que lo abre.
 - **Configuraciones de eventos**: lista para elegir la que usa el streamer, o volver a seguir la de por defecto. Los streamers **no pueden crear, renombrar ni borrar** configuraciones.
 - **Eventos ON/OFF**: pausa solo los eventos de este streamer (su chat y su conexión siguen).
 - **Mundos**: los mundos donde funcionan sus eventos (si no elige, se usa `ENABLED_WORLDS`).
-- **Probar eventos**: lanza los eventos de la configuración en uso, con tu nombre como espectador.
+- **Probar eventos**: lista directamente los eventos de la configuración en uso (de todos sus canales) y los lanza con tu nombre como espectador. También se abre con `/il test`. Avisa si los eventos se ignorarían ahora (streamer desconectado, mundo no habilitado, eventos apagados).
 
 ## Menú de administración
 

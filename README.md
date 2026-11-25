@@ -33,12 +33,14 @@ Interlive is made for servers where **several streamers play at the same time** 
 
 ### Event profiles
 
-- A profile is a complete set of event files (`tiktok.yml` and `twitch.yml`). Your current files are the `default` profile; others live in `plugins/Interlive/profiles/<name>/`.
+- A profile is a complete set of event files (`tiktok.yml` and `twitch.yml`). Every profile, including `default`, lives in `plugins/Interlive/profiles/<name>/` (an existing `tiktok.yml` and `twitch.yml` in the plugin folder are moved to `profiles/default/` automatically).
 - The list of profiles is shared, but **each streamer can have a different one active** (survival, a minigame, another minigame...). Streamers without their own use the default profile.
 - A profile also brings its own `MOB_GLOW`, `DISPLAY_NAME_ON_MOB`, `INGAME_ALERTS` and `CHAT_BLACKLIST`.
 - TikTok applies a profile change right away; the Twitch module restarts to apply it.
 
 ### In-game menus (`/il menu`)
+
+`/il test` opens the test menu directly: the events of the configuration the streamer uses, ready to fire.
 
 One command, two menus depending on the permissions:
 
@@ -98,6 +100,7 @@ Everything is under `/il` (alias `/interlive`), including `/il twitch ...` and `
 | Command | What it does |
 | --- | --- |
 | `/il menu` | Opens the admin menu, or the streamer's own panel for streamers |
+| `/il test [streamer]` | Opens the menu to test events directly (streamers test their own) |
 | `/il profile` | Lists the profiles and the one each streamer uses |
 | `/il profile <name>` | Sets the default profile |
 | `/il profile <name> <streamer>` | Sets the profile of one streamer (a linked channel or their player name) |

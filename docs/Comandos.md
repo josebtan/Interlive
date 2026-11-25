@@ -10,6 +10,7 @@ Todo cuelga de `/il` (alias `/interlive`). Los antiguos `/cpttv`, `/twitch` y `/
 | `/il status` | Versión, perfil por defecto y estado de los módulos Twitch y TikTok (con botones de recarga y documentación) |
 | `/il reload` | Reinicia el plugin y recarga los archivos |
 | `/il menu` | Menú de administrador, o el panel propio del streamer |
+| `/il test [streamer]` | Abre directamente el menú para probar eventos. Los streamers prueban los suyos; los admins pueden indicar un streamer |
 | `/il set <jugador> <permiso> [true\|false\|unset]` | Asigna un permiso de Interlive (`@s`, `@a` permitidos) |
 
 ## Perfiles

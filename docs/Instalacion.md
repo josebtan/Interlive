@@ -8,7 +8,7 @@
 ## Pasos
 1. Descarga los `.jar` desde la sección *Releases* del repositorio (cada push a la rama `streamer-mode` genera una release automática): `Interlive-<versión>.jar` es el plugin y `Interlive-DiamondSearch-<versión>.jar` es el módulo Diamond Search (opcional). También puedes compilarlos con `mvn install` y `mvn -f modules/diamondsearch/pom.xml package`.
 2. Copia el plugin (y los módulos que quieras) a `plugins/` y **reinicia** el servidor. Los módulos son addons aparte y necesitan que Interlive esté instalado.
-3. Se crean los archivos en `plugins/Interlive/`: `config.yml`, `twitch.yml`, `tiktok.yml`, `locales.yml` y la carpeta `modules/`, donde cada módulo guarda su configuración (por ejemplo `modules/diamondsearch/config.yml`).
+3. Se crean los archivos en `plugins/Interlive/`: `config.yml`, `locales.yml`, la carpeta `profiles/default/` (con `tiktok.yml` y `twitch.yml`) y la carpeta `modules/`, donde cada módulo guarda su configuración (por ejemplo `modules/diamondsearch/config.yml`).
 4. **No** uses a la vez ChatPointsTTV e Interlive: conectarían dos veces a los mismos directos. Ver [Migración](Migracion.md).
 
 ## Vincular a un streamer

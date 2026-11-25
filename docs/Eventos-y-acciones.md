@@ -1,6 +1,6 @@
 # Eventos y acciones
 
-Cada evento es una **lista de acciones** que se ejecutan de arriba a abajo. Se definen en `tiktok.yml` y `twitch.yml`. Tras editar: `/il tiktok reload`, `/il twitch reload` o `/il reload`.
+Cada evento es una **lista de acciones** que se ejecutan de arriba a abajo. Se definen en el `tiktok.yml` y el `twitch.yml` de cada perfil (el perfil por defecto está en `plugins/Interlive/profiles/default/`). Tras editar: `/il tiktok reload`, `/il twitch reload` o `/il reload`.
 
 ## Eventos
 

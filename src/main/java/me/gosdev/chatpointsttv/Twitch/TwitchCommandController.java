@@ -284,7 +284,8 @@ public class TwitchCommandController implements TabExecutor {
         sender.spigot().sendMessage(msg);
     }
 
-    private void test(CommandSender sender, String[] cmdInput) {
+    /** test {channelpoints|follow|cheer|sub|subgift|raid} ... Usable from the menus, so the feedback goes to the given sender. */
+    public static void test(CommandSender sender, String[] cmdInput) {
         if (!ChatPointsTTV.getTwitch().isStarted() ) {
             sender.sendMessage(ChatColor.RED + "You must start the Twitch Module first!");
             return;
