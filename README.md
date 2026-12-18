@@ -6,7 +6,7 @@
 
 ## Documentation
 
-The wiki of this fork (in Spanish) is in the [`docs/`](docs/Home.md) folder: [installation](docs/Instalacion.md), [commands](docs/Comandos.md), [permissions](docs/Permisos.md), [configuration](docs/Configuracion.md), [events and actions](docs/Eventos-y-acciones.md), [profiles](docs/Perfiles.md) and [modes](docs/Modos.md).
+The documentation lives in the [`docs/`](docs/Home.md) folder (English, with a [Spanish version](docs/es/Home.md)): [quick start](docs/Quick-Start.md), [installation](docs/Installation.md), [commands](docs/Commands.md), [permissions](docs/Permissions.md), [configuration](docs/Configuration.md), [events and actions](docs/Events-and-Actions.md), [cookbook](docs/Cookbook.md), [profiles](docs/Profiles.md), [modes](docs/Modes.md) and [troubleshooting](docs/Troubleshooting-and-FAQ.md).
 
 ## About the original project
 

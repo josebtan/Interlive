@@ -1,29 +1,44 @@
-# Interlive — Documentación
+# Interlive Wiki
 
-Interlive conecta **Twitch** y **TikTok LIVE** con un servidor de Minecraft (Spigot, API 1.13+), pensado para servidores donde **varios streamers juegan a la vez**, cada uno con sus propios eventos, alertas y chat.
+**Interlive** connects **Twitch** and **TikTok LIVE** to a Minecraft server (Spigot / Paper, API 1.13+). Viewers' follows, likes, gifts, subs, cheers, raids and channel-point rewards trigger things in the game: spawn mobs, give items, apply effects or run any command.
 
-> Interlive es un fork no oficial de [ChatPointsTTV 3.1](https://github.com/GospelBG/ChatPointsTTV) de GosDev. Versión actual: `1.0.0-beta`.
+It is built for servers where **several streamers play at the same time**. Each streamer is fully independent: their chat, alerts and event actions only reach their own Minecraft player, and each one can use a different set of events.
 
-## Índice
+> **Interlive is an unofficial fork of [ChatPointsTTV 3.1](https://github.com/GospelBG/ChatPointsTTV) by GosDev.** It is not affiliated with, endorsed or supported by the original author, Twitch, TikTok or Mojang. Both projects are licensed under GPL-3.0. Current version: `1.0.0-beta`.
 
-1. [Instalación](Instalacion.md)
-2. [Comandos](Comandos.md)
-3. [Permisos](Permisos.md)
-4. [Configuración (`config.yml`)](Configuracion.md)
-5. [Eventos y acciones](Eventos-y-acciones.md)
-6. [Perfiles](Perfiles.md)
-7. [Menús](Menus.md)
-8. [Modos (módulos y Diamond Search)](Modos.md)
-9. [Migrar desde ChatPointsTTV](Migracion.md)
-10. [Preguntas frecuentes](FAQ.md)
+🌐 **Languages:** English (this wiki) · [Español](es/Home.md)
 
-## Inicio rápido
+## Start here
 
-1. Pon el `.jar` en `plugins/` y arranca el servidor.
-2. Da permiso de administrador (`interlive.manage`, por defecto solo operadores).
-3. Cada streamer vincula su canal: `/il twitch link` o `/il tiktok link <canal> [jugador]`.
-4. Dale a cada streamer `interlive.streamer` con `/il set <jugador> streamer true`.
-5. Edita `profiles/default/tiktok.yml` / `twitch.yml` y recarga con `/il reload`.
-6. Prueba sin estar en directo: `/il tiktok test follow <espectador> <canal>`.
+| I want to... | Go to |
+| --- | --- |
+| Get a working setup in 10 minutes | [Quick Start](Quick-Start.md) |
+| Install the plugin and link streamers | [Installation](Installation.md) |
+| See every command | [Commands](Commands.md) |
+| Understand permissions | [Permissions](Permissions.md) |
+| Tune `config.yml` | [Configuration](Configuration.md) |
+| Define what happens on follows, gifts, likes... | [Events and Actions](Events-and-Actions.md) |
+| Copy ready-made examples | [Cookbook](Cookbook.md) |
+| Give each streamer different events | [Profiles](Profiles.md) |
+| Manage everything from in-game menus | [Menus](Menus.md) |
+| Run interactive activities (Diamond Search) | [Modes](Modes.md) |
+| Replace ChatPointsTTV | [Migration from ChatPointsTTV](Migration-from-ChatPointsTTV.md) |
+| Fix a problem | [Troubleshooting and FAQ](Troubleshooting-and-FAQ.md) |
+| Know what external services it uses | [External Services and Privacy](External-Services-and-Privacy.md) |
+| Build it or write a module | [Development](Development.md) |
 
-Abre `/il menu` para gestionarlo todo desde el juego.
+## What Interlive adds over ChatPointsTTV
+
+- **Independent streamers:** chat, alerts and actions only reach the streamer whose LIVE triggered them.
+- **New tags:** `{streamer}` and `{random:a|b|c}`.
+- **Event profiles:** a complete set of events per streamer (survival, minigame A, minigame B...).
+- **In-game menus** for admins and streamers (`/il menu`).
+- **Worlds per streamer:** choose where events are allowed.
+- **Modes:** interactive activities as separate addon modules (first one: Diamond Search).
+- **SPAWN options:** `LIFETIME`, `TAME`, `AGE` and `COLLAR`, with persistent lifetimes that survive restarts.
+- **One command:** everything under `/il`.
+- **No update checker and no usage statistics.**
+
+## Status
+
+Interlive is in **beta**. The multi-streamer features are built to be safe by design, but have had limited testing with many simultaneous streamers. Please [open an issue](https://github.com/josebtan/Interlive/issues) if you find a problem.
