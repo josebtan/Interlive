@@ -8,25 +8,34 @@ import java.util.concurrent.TimeUnit;
 
 public class Combo {
     private final int TIMEOUT = 5;
-    private int timer = 0;
+    private volatile int timer = 0;
+    private boolean closed = false;
 
+    private final String key;
     private final String userName;
-    private final String userId;
     private final String hostName;
     private int count;
 
-    public Combo(TikTokLikeEvent eventInfo, String hostName, int count) {
+    public Combo(TikTokLikeEvent eventInfo, String key, String hostName, int count) {
+        this.key = key;
         this.userName = eventInfo.getUser().getName().toString();
-        this.userId = eventInfo.getUser().getId().toString();
         this.hostName = hostName;
         this.count = count;
 
         countdown();
     }
 
-    public void add(int count) {
+    /** Adds likes to the combo. Returns false if the combo has already finished (the caller must start a new one). */
+    public synchronized boolean add(int count) {
+        if (closed) return false;
         timer = TIMEOUT;
         this.count += count;
+        return true;
+    }
+
+    private synchronized int close() {
+        closed = true;
+        return count;
     }
 
     public int getCount() {
@@ -41,9 +50,13 @@ public class Combo {
         return hostName;
     }
 
+    public String getKey() {
+        return key;
+    }
+
     public void onComboFinish() {
-        //ChatPointsTTV.log.info(userName + " Combo finished: " + count);
-        ChatPointsTTV.getTikTok().getEventHandler().activeCombos.remove(userId);
+        close();
+        ChatPointsTTV.getTikTok().getEventHandler().activeCombos.remove(key, this);
         ChatPointsTTV.getTikTok().getEventHandler().onLikeComboFinish(this);
     }
 

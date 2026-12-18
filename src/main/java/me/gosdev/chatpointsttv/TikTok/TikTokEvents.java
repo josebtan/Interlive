@@ -1,6 +1,7 @@
 package me.gosdev.chatpointsttv.TikTok;
 
 import java.util.ArrayList;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.HashMap;
 import java.util.Optional;
 
@@ -19,33 +20,40 @@ import me.gosdev.chatpointsttv.Platforms;
 import me.gosdev.chatpointsttv.Utils.FollowerLog;
 
 public class TikTokEvents {
-    public HashMap<String, Combo> activeCombos = new HashMap<>();
+    public final ConcurrentHashMap<String, Combo> activeCombos = new ConcurrentHashMap<>();
+    /** Likes that did not reach the threshold yet (or were left over), per host and viewer. */
+    private final ConcurrentHashMap<String, Integer> leftoverLikes = new ConcurrentHashMap<>();
+    private static final int MAX_TIMES_PER_COMBO = 20;
 
     public void onLike(TikTokLikeEvent event, String hostName) {
-        String userId = event.getUser().getId().toString();
-        if (activeCombos.containsKey(userId)) {
-            activeCombos.get(userId).add(event.getLikes());
-            //ChatPointsTTV.log.info(event.getUser().getName() + " Added likes: " + event.getLikes());
-        } else {
-            activeCombos.put(userId, new Combo(event, hostName, event.getLikes()));
-            //ChatPointsTTV.log.info(event.getUser().getName() + " Created new combo: " + event.getLikes());
-        }
+        String key = hostName + "|" + event.getUser().getId();
+        int likes = event.getLikes();
+        activeCombos.compute(key, (k, combo) -> {
+            if (combo != null && combo.add(likes)) return combo;
+            return new Combo(event, key, hostName, likes);
+        });
     }
 
     public void onLikeComboFinish(Combo combo) {
+        // Likes accumulate: leftovers from earlier combos count toward the next threshold
+        int total = combo.getCount() + leftoverLikes.getOrDefault(combo.getKey(), 0);
+
         for (Event reward : eventsFor(combo.getHostName(), TikTokEventType.LIKE)) {
             if (!reward.getTargetChannel().equals(CPTTV_EventHandler.EVERYONE) && !reward.getTargetChannel().equals(combo.getHostName())) continue;
             try {
-                if (combo.getCount() >= Integer.parseInt(reward.getEvent())) {
-                    CPTTV_EventHandler.onEvent(Platforms.TIKTOK, TikTokEventType.LIKE, reward, combo.getUserName(), combo.getHostName(), Optional.empty(), Optional.of(combo.getCount()));
-                    return;
-                }
+                int threshold = Integer.parseInt(reward.getEvent());
+                if (threshold <= 0 || total < threshold) continue;
 
+                int times = Math.min(total / threshold, MAX_TIMES_PER_COMBO);
+                leftoverLikes.put(combo.getKey(), total - times * threshold);
+                CPTTV_EventHandler.onEvent(Platforms.TIKTOK, TikTokEventType.LIKE, reward, combo.getUserName(), combo.getHostName(), Optional.empty(), Optional.of(total), times);
+                return;
             } catch (NumberFormatException e) {
                 ChatPointsTTV.log.warning("Invalid like combo amount: " + reward.getEvent());
                 return;
             }
         }
+        leftoverLikes.put(combo.getKey(), total); // threshold not reached yet: keep them
     }
 
     public void onGift(TikTokGiftComboEvent event, String hostName) {

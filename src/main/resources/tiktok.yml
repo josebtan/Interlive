@@ -120,6 +120,9 @@
 #  The plugin replaces them before running every action:
 #
 #      {USER}      Name of the viewer that triggered the event.
+#      {TIMES}     LIKE_EVENTS only: how many times the threshold was reached
+#                  (900 likes with a threshold of 300 -> 3). Likes accumulate
+#                  between combos, so 200 + 200 likes also count as 1 x 300.
 #      {AMOUNT}    Like combo or number of gifts. Only available in LIKE_EVENTS and
 #                  GIFT_EVENTS.
 #      {streamer}  Minecraft player of the streamer whose LIVE triggered the event.

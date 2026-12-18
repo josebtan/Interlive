@@ -62,6 +62,11 @@ public class CPTTV_EventHandler {
     }
 
     public static void onEvent(Platforms platform, EventType type, Event reward, String chatter, String channel, Optional<String> event, Optional<Integer> amount) {
+        onEvent(platform, type, reward, chatter, channel, event, amount, 1);
+    }
+
+    /** times: how many times the like threshold was reached (available as {TIMES}). */
+    public static void onEvent(Platforms platform, EventType type, Event reward, String chatter, String channel, Optional<String> event, Optional<Integer> amount, int times) {
         if (!ProfileManager.eventsEnabled) return; // Events have been switched off (/cpttv menu)
         new Thread (()-> {
             String errorStr = "There was an error running a " + type + " action: ";
@@ -132,7 +137,7 @@ public class CPTTV_EventHandler {
         
             for (String cmd : reward.getCommands()) { // Event actions
                 cmd = RandomTag.replace(cmd); // {random:a|b|c} -> one random option (before {USER}, so viewer names can't inject tags)
-                cmd = cmd.replace("{USER}", chatter);
+                cmd = cmd.replace("{USER}", chatter).replace("{TIMES}", Integer.toString(times));
                 if (StreamerUtils.hasTag(cmd)) { // {streamer} -> Minecraft player of the channel that triggered the event
                     cmd = StreamerUtils.replaceTag(cmd, streamer.getName());
                 }
