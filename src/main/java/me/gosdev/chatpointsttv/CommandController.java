@@ -209,7 +209,7 @@ public class CommandController implements TabExecutor {
             TextComponent docsTip = new TextComponent("" + ChatColor.LIGHT_PURPLE + ChatColor.BOLD + "\nTip: " + ChatColor.RESET + ChatColor.GRAY + "Get started easily by taking a look at the ");
 
             TextComponent link = new TextComponent("" + ChatColor.GRAY  + ChatColor.ITALIC + "" + ChatColor.UNDERLINE + "installation guide.");
-            link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://github.com/josebtan/Interlive/blob/streamer-mode/docs/Instalacion.md"));
+            link.setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, "https://github.com/josebtan/Interlive/blob/streamer-mode/docs/Installation.md"));
             link.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to open in browser").create()));
             docsTip.addExtra(link);
             

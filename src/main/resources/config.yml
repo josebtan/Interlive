@@ -1,5 +1,5 @@
 # This is the configuration file for Interlive, a fork of ChatPointsTTV by GosDev.
-# The documentation of the original project still applies to most of it: https://github.com/josebtan/Interlive/blob/streamer-mode/docs/Configuracion.md
+# The documentation of the original project still applies to most of it: https://github.com/josebtan/Interlive/blob/streamer-mode/docs/Configuration.md
 
 # If true, the plugin will automatically start the Twitch/TikTok client.
 ENABLE_TWITCH: true
